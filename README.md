@@ -36,9 +36,9 @@ Once installed, the node submits one page per input item. Wait for the content i
 
 Install `@nstdata-ai/n8n-nodes-nstdata`. If you used the earlier unscoped package, export your workflows and keep a backup. In a test copy of each workflow JSON, change the Nstdata node's `type` from `n8n-nodes-nstdata.nstdataCrawl` to `@nstdata-ai/n8n-nodes-nstdata.nstdataCrawl`. Install the scoped package on a test instance, import the copy and select the Crawl credential. Verify the workflow before switching production. Use one package at a time, since both register the same credential type.
 
-## Download 0.1.2
+## Download 0.2.0
 
-[Download the repository ZIP](https://github.com/nstdata-ai/n8n-nodes-nstdata/archive/refs/heads/main.zip), extract it, and open a terminal in the folder containing this README. The ZIP contains the source, an installation script and the ready-to-install [0.1.2 package](https://github.com/nstdata-ai/n8n-nodes-nstdata/raw/refs/heads/main/downloads/nstdata-ai-n8n-nodes-nstdata-0.1.2.tgz). No build is needed. The commands below use a POSIX shell on macOS, Linux or WSL.
+[Download the repository ZIP](https://github.com/nstdata-ai/n8n-nodes-nstdata/archive/refs/heads/main.zip), extract it, and open a terminal in the folder containing this README. The ZIP contains the source, an installation script and the ready-to-install [0.2.0 package](https://github.com/nstdata-ai/n8n-nodes-nstdata/raw/refs/heads/main/downloads/nstdata-ai-n8n-nodes-nstdata-0.2.0.tgz). No build is needed. The commands below use a POSIX shell on macOS, Linux or WSL.
 
 The installation steps below cover **self-hosted n8n** with community nodes enabled. The node has been tested with n8n **2.47.4**. Installing a local file requires access to the n8n host or container.
 
@@ -49,7 +49,7 @@ The installation steps below cover **self-hosted n8n** with community nodes enab
 
 ```sh
 container=n8n-local
-archive=nstdata-ai-n8n-nodes-nstdata-0.1.2.tgz
+archive=nstdata-ai-n8n-nodes-nstdata-0.2.0.tgz
 docker cp "downloads/$archive" "$container:/tmp/$archive"
 docker exec -i -u node "$container" sh -s -- "/tmp/$archive" /home/node/.n8n < scripts/install-local.sh
 docker restart "$container"
@@ -62,7 +62,7 @@ docker restart "$container"
 Stop n8n after active runs finish. As the same OS user that runs n8n, execute the following from the extracted repository. Replace `$HOME/.n8n` if you use a different data directory. It should already exist. The installer uses `node`, `tar` and `sh` from your environment.
 
 ```sh
-sh scripts/install-local.sh downloads/nstdata-ai-n8n-nodes-nstdata-0.1.2.tgz "$HOME/.n8n"
+sh scripts/install-local.sh downloads/nstdata-ai-n8n-nodes-nstdata-0.2.0.tgz "$HOME/.n8n"
 ```
 
 Start n8n with your usual command or service manager, refresh the editor, and search for **Nstdata Crawl**. Both installation methods put the compiled package in `nodes/node_modules/@nstdata-ai/n8n-nodes-nstdata` inside the selected data directory.
@@ -84,8 +84,17 @@ Connect **Manual Trigger → Nstdata Crawl**. Choose **Scrape a Page**, enter `h
 | Scrape a Page | One HTTP(S) URL per item, such as `{{ $json.url }}` | Selected formats, or a task ID immediately |
 | Get Scrape Result | A previous `taskId` | Current task status and, when complete, its result |
 | Read Referenced Content | A `markdownRef` or `htmlRef` and its content type | Text in `markdown` or `html` |
+| Prepare Knowledge Document | One page URL per item. Supply its existing task ID to resume. | Page title, original Markdown and a source-linked list of passages in `chunks` |
 
 If the wait expires, the node returns the existing task ID and `timedOut: true`. Query that ID with **Get Scrape Result**. Executing **Scrape a Page** again submits a new task and may use more credits. Check for a completed status before consuming text. If the API reports truncation, the item includes `truncated: true`.
+
+### Prepare a page for a knowledge base
+
+[Import this example workflow](examples/webpage-to-knowledge.json), then select your Crawl credential.
+
+Map a URL from an upstream node and choose **Prepare Knowledge Document**. The operation requests the main page content as Markdown. It keeps headings with their passages, preserves fenced code and Markdown tables, and uses a section link when the heading has an explicit fragment link. For complete pages, filter on `knowledgeStatus = ready`, then use **Split Out** with the field `chunks`. Each passage contains `text`, `headings`, `sourceUrl` and `citation` for a document loader or a database. Long indivisible blocks carry `oversize: true`. Supplied content is not embedded or stored by this operation.
+
+Pending, truncated, empty and target HTTP error pages yield no passages. If the wait expires, pass the same URL and the returned `taskId` to **Existing Task ID** to resume without a second submission.
 
 ## Example workflow · Daily coffee digest
 

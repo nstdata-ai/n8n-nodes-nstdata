@@ -93,3 +93,58 @@ test('the default connection uses the saved Crawl credential and only tests acco
 	const [[item]] = await run(ctx);
 	assert.equal(item.json.status, 'processing');
 });
+
+test('knowledge documents preserve item links, headings, table and fenced code while resolving Markdown refs', async () => {
+	const urls = ['https://example.org/a', 'https://example.org/b'];
+	const fixture = '# Guide\n## Setup [¶](#setup)\nInstall it.\n\n~~~md\n# literal\n\n~~~\n\n| Size | Price |\n|---|---|\n| L | 10 |';
+	let submits = 0;
+	const ctx = context({ operation: 'knowledge', url: i => urls[i], options: {} }, req => {
+		if (req.method === 'POST') {
+			assert.deepEqual(req.body, { url: urls[submits], formats: ['markdown'], onlyMainContent: true });
+			return envelope({ id: 'task-' + ++submits });
+		}
+		if (req.url.endsWith('/storage/read')) return Buffer.from(fixture);
+		return envelope({ status: 'completed', data: { markdownRef: 'ref' } });
+	}, 2);
+	const [items] = await run(ctx);
+	assert.equal(submits, 2);
+	for (const [i, {json, pairedItem}] of items.entries()) {
+		assert.equal(pairedItem.item, i);
+		assert.equal(json.knowledgeStatus, 'ready');
+		assert.equal(json.title, 'Guide');
+		assert.equal(json.chunkCount, 1);
+		assert.deepEqual(json.chunks[0].headings, ['Guide', 'Setup']);
+		assert.equal(json.chunks[0].citation, urls[i] + '#setup');
+		assert.equal(json.chunks[0].text, fixture.split('#setup)\n')[1]);
+	}
+});
+
+test('resuming a knowledge task uses no new submission and excludes unusable pages', async () => {
+	for (const [data, status] of [
+		[{ markdown: 'Partial content', truncated: true }, 'partial'],
+		[{ markdown: '# Empty heading' }, 'empty'],
+		[{ markdown: 'Not found', metadata: { statusCode: 404 } }, 'httpError'],
+	]) {
+		const ctx = context({ operation: 'knowledge', url: 'https://example.org/doc', options: {}, existingTaskId: 'existing' }, req => {
+			assert.equal(req.method, 'GET');
+			assert.ok(req.url.endsWith('/scrape/existing'));
+			return envelope({ status: 'completed', data });
+		});
+		const [[{json}]] = await run(ctx);
+		assert.equal(json.knowledgeStatus, status);
+		assert.equal(json.taskId, 'existing');
+		assert.deepEqual(json.chunks, []);
+	}
+});
+
+test('oversized blocks survive intact and pending knowledge tasks emit no chunks', async () => {
+	const text = 'x'.repeat(1750);
+	const params = { operation: 'knowledge', url: 'https://example.org/doc#old', existingTaskId: 'known', options: { waitSeconds: 1 } };
+	const [[{json: ready}]] = await run(context(params, () => envelope({ status: 'completed', data: { markdown: '# Start\n'+text+'\n\nNext paragraph.' } })));
+	assert.deepEqual(ready.chunks.map(c => [c.text, c.oversize]), [[text, true], ['Next paragraph.', false]]);
+	assert.equal(ready.chunks[0].citation, 'https://example.org/doc');
+	const [[{json: pending}]] = await run(context(params, () => envelope({ status: 'processing' })));
+	assert.equal(pending.knowledgeStatus, 'pending');
+	assert.equal(pending.timedOut, true);
+	assert.deepEqual(pending.chunks, []);
+});

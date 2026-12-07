@@ -3,6 +3,7 @@ import type {
 	IDataObject, IExecuteFunctions, IHttpRequestOptions, INodeExecutionData,
 	INodeType, INodeTypeDescription,
 } from 'n8n-workflow';
+import { prepareDocument } from './knowledge';
 import { fields } from './fields';
 
 const base = 'https://api.nstdata.io/api/v1/crawl';
@@ -71,7 +72,7 @@ export class NstdataCrawl implements INodeType {
 		displayName: 'Nstdata Crawl', name: 'nstdataCrawl', group: ['transform'], version: 1,
 		subtitle: '={{$parameter["operation"]}}',
 		usableAsTool: true,
-		icon: { light: 'file:../../assets/nstdata.svg', dark: 'file:../../assets/nstdata.svg' },
+		icon: { light: 'file:../../assets/nstdata.png', dark: 'file:../../assets/nstdata.png' },
 		description: 'Scrape web pages and read Markdown or HTML results',
 		defaults: { name: 'Nstdata Crawl' },
 		inputs: [NodeConnectionTypes.Main], outputs: [NodeConnectionTypes.Main],
@@ -99,25 +100,33 @@ export class NstdataCrawl implements INodeType {
 					const url = String(this.getNodeParameter('url', i)).trim();
 					if (!/^https?:\/\//i.test(url) || !URL.canParse(url)) throw new NodeOperationError(this.getNode(), 'Provide an HTTP or HTTPS URL');
 					output.url = url;
-					const formats = this.getNodeParameter('formats', i) as string[];
+					const knowledge = operation === 'knowledge';
+					const formats = knowledge ? ['markdown'] : this.getNodeParameter('formats', i) as string[];
 					if (!formats.length) throw new NodeOperationError(this.getNode(), 'Select at least one output format');
 					const options = this.getNodeParameter('options', i) as IDataObject;
-					const body: IDataObject = { url, formats };
-					if (typeof options.onlyMainContent === 'boolean') body.onlyMainContent = options.onlyMainContent;
-					const submitted = await api(this, i, '/scrape', { method: 'POST', qs: { async: true }, body });
-					if (typeof submitted.id !== 'string' || !submitted.id.trim()) throw new NodeOperationError(this.getNode(), 'Submission returned no task ID');
-					output.taskId = submitted.id;
-					output.status = submitted.status ?? 'submitted';
-					if (this.getNodeParameter('resultMode', i) === 'wait') {
+					let taskId = knowledge ? String(this.getNodeParameter('existingTaskId', i, '') ?? '').trim() : '';
+					if (!taskId) {
+						const body: IDataObject = { url, formats };
+						if (typeof options.onlyMainContent === 'boolean') body.onlyMainContent = options.onlyMainContent;
+						else if (knowledge) body.onlyMainContent = true;
+						const submitted = await api(this, i, '/scrape', { method: 'POST', qs: { async: true }, body });
+						if (typeof submitted.id !== 'string' || !submitted.id.trim()) throw new NodeOperationError(this.getNode(), 'Submission returned no task ID');
+						taskId = submitted.id;
+						output.status = submitted.status ?? 'submitted';
+					}
+					output.taskId = taskId;
+					if (knowledge || this.getNodeParameter('resultMode', i) === 'wait') {
 						const deadline = Date.now() + 1000 * Math.min(300, Math.max(1, Number(options.waitSeconds ?? 60)));
 						while (Date.now() < deadline) {
 							if (this.getExecutionCancelSignal()?.aborted) throw new NodeOperationError(this.getNode(), 'Execution cancelled');
-							await getResult(this, i, submitted.id, output, true, Math.min(30000, Math.max(1, deadline - Date.now())));
+							await getResult(this, i, taskId, output, true, Math.min(30000, Math.max(1, deadline - Date.now())));
 							if (output.status === 'completed') break;
 							await sleep(Math.min(1500, Math.max(0, deadline - Date.now())));
 						}
 						if (output.status !== 'completed') output.timedOut = true;
-						else if (formats.includes('markdown') && typeof output.markdown !== 'string') throw new NodeOperationError(this.getNode(), 'Completed task returned no Markdown');
+						if (knowledge) {
+							Object.assign(output, prepareDocument(output, url));
+						} else if (formats.includes('markdown') && output.status === 'completed' && typeof output.markdown !== 'string') throw new NodeOperationError(this.getNode(), 'Completed task returned no Markdown');
 					}
 				}
 			} catch (error) {

@@ -1,0 +1,75 @@
+{
+  "name": "Nstdata Crawl · Webpage to knowledge passages",
+  "nodes": [
+    {
+      "id": "14cd7c43-ba50-448a-8f63-b397a019e8a7",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "de6d304c-40f8-4300-9a34-39a62505f8a5",
+      "name": "Prepare Knowledge Document",
+      "type": "@nstdata-ai/n8n-nodes-nstdata.nstdataCrawl",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "operation": "knowledge",
+        "url": "https://pip.pypa.io/en/stable/topics/caching/",
+        "options": {
+          "waitSeconds": 90
+        }
+      }
+    },
+    {
+      "id": "9a858e14-5c9b-45d9-a29a-bc4c674c4f2a",
+      "name": "Split passages",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "fieldToSplitOut": "chunks",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Prepare Knowledge Document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Knowledge Document": {
+      "main": [
+        [
+          {
+            "node": "Split passages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -11,6 +11,7 @@ export const fields: INodeProperties[] = [
 	{
 		displayName: 'Operation', name: 'operation', type: 'options', noDataExpression: true,
 		options: [
+			{ name: 'Prepare Knowledge Document', value: 'knowledge', action: 'Prepare a knowledge document' },
 			{ name: 'Scrape a Page', value: 'scrape', action: 'Scrape a page' },
 			{ name: 'Get Scrape Result', value: 'getResult', action: 'Get a scrape result' },
 			{ name: 'Read Referenced Content', value: 'read', action: 'Read referenced content' },
@@ -19,7 +20,7 @@ export const fields: INodeProperties[] = [
 	{
 		displayName: 'URL', name: 'url', type: 'string', required: true, default: '', placeholder: 'https://example.com/',
 		description: 'Enter a URL or map the URL field from each incoming item',
-		displayOptions: { show: { operation: ['scrape'] } },
+		displayOptions: { show: { operation: ['scrape', 'knowledge'] } },
 	},
 	{
 		displayName: 'Output Formats', name: 'formats', type: 'multiOptions', default: ['markdown'], required: true,
@@ -33,13 +34,18 @@ export const fields: INodeProperties[] = [
 	},
 	{
 		displayName: 'Options', name: 'options', type: 'collection', default: {}, placeholder: 'Add Option',
-		displayOptions: { show: { operation: ['scrape'] } },
+		displayOptions: { show: { operation: ['scrape', 'knowledge'] } },
 		options: [
 			{ displayName: 'Maximum Wait (Seconds)', name: 'waitSeconds', type: 'number', default: 60,
 				typeOptions: { minValue: 1, maxValue: 300 }, description: 'In Wait for Content mode, return a pending task ID when this polling window ends' },
 			{ displayName: 'Only Main Content', name: 'onlyMainContent', type: 'boolean', default: true,
 				description: 'Whether to request only the main content of the page' },
 		],
+	},
+	{
+		displayName: 'Existing Task ID', name: 'existingTaskId', type: 'string', default: '',
+		description: 'Optional. Resume the previous scrape for this URL without submitting the page again.',
+		displayOptions: { show: { operation: ['knowledge'] } },
 	},
 	{
 		displayName: 'Task ID', name: 'taskId', type: 'string', required: true, default: '={{ $json.taskId }}',
