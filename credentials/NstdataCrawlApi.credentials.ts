@@ -3,7 +3,7 @@ import type { IAuthenticateGeneric, ICredentialTestRequest, ICredentialType, INo
 export class NstdataCrawlApi implements ICredentialType {
 	name = 'nstdataCrawlApi';
 	displayName = 'Nstdata Crawl API';
-	icon = { light: 'file:../assets/nstdata.svg', dark: 'file:../assets/nstdata.svg' } as const;
+	icon = { light: 'file:../assets/nstdata.png', dark: 'file:../assets/nstdata.png' } as const;
 	documentationUrl = 'https://docs.nstdata.io/docs/crawl';
 	properties: INodeProperties[] = [{
 		displayName: 'API Key', name: 'apiKey', type: 'string', typeOptions: { password: true },

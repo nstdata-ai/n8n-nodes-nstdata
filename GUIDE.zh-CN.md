@@ -36,9 +36,9 @@
 
 完整包名是 `@nstdata-ai/n8n-nodes-nstdata`。如果已经使用旧包，先导出并备份工作流。在 JSON 副本中，将 Nstdata 节点的 `type` 从 `n8n-nodes-nstdata.nstdataCrawl` 改成 `@nstdata-ai/n8n-nodes-nstdata.nstdataCrawl`。在测试实例安装新包、导入副本，选好 Crawl 凭据并验证成功后，再切换生产环境。两个包注册的凭据类型相同，同一实例保持一个包启用。
 
-## 下载 0.1.2
+## 下载 0.2.0
 
-[下载仓库 ZIP](https://github.com/nstdata-ai/n8n-nodes-nstdata/archive/refs/heads/main.zip)，解压后在包含这个 README 的目录打开终端。ZIP 里有源码、安装脚本，以及已经编译好的 [0.1.2 安装包](https://github.com/nstdata-ai/n8n-nodes-nstdata/raw/refs/heads/main/downloads/nstdata-ai-n8n-nodes-nstdata-0.1.2.tgz)，可以直接安装。下文命令适用于 macOS、Linux 或 Windows 的 WSL 环境。
+[下载仓库 ZIP](https://github.com/nstdata-ai/n8n-nodes-nstdata/archive/refs/heads/main.zip)，解压后在包含这个 README 的目录打开终端。ZIP 里有源码、安装脚本，以及已经编译好的 [0.2.0 安装包](https://github.com/nstdata-ai/n8n-nodes-nstdata/raw/refs/heads/main/downloads/nstdata-ai-n8n-nodes-nstdata-0.2.0.tgz)，可以直接安装。下文命令适用于 macOS、Linux 或 Windows 的 WSL 环境。
 
 以下专属节点安装步骤适用于已启用社区节点的**自托管 n8n**，需要能操作部署 n8n 的电脑或容器。已在 **n8n 2.47.4** 上验证。
 
@@ -49,7 +49,7 @@
 
 ```sh
 container=n8n-local
-archive=nstdata-ai-n8n-nodes-nstdata-0.1.2.tgz
+archive=nstdata-ai-n8n-nodes-nstdata-0.2.0.tgz
 docker cp "downloads/$archive" "$container:/tmp/$archive"
 docker exec -i -u node "$container" sh -s -- "/tmp/$archive" /home/node/.n8n < scripts/install-local.sh
 docker restart "$container"
@@ -62,7 +62,7 @@ docker restart "$container"
 如果是用 Node.js 在本机启动 n8n，先等当前工作流执行完毕并停止服务。用平时启动 n8n 的系统用户，在解压后的仓库目录运行下列命令。若数据目录经过自定义，请把 `$HOME/.n8n` 换成实际存在的目录。脚本使用系统中的 `node`、`tar` 和 `sh`。
 
 ```sh
-sh scripts/install-local.sh downloads/nstdata-ai-n8n-nodes-nstdata-0.1.2.tgz "$HOME/.n8n"
+sh scripts/install-local.sh downloads/nstdata-ai-n8n-nodes-nstdata-0.2.0.tgz "$HOME/.n8n"
 ```
 
 按原来的命令或服务管理方式重新启动 n8n，刷新编辑器并搜索 **Nstdata Crawl**。这两种安装方式都会把节点放到选定数据目录下的 `nodes/node_modules/@nstdata-ai/n8n-nodes-nstdata`。
@@ -84,8 +84,17 @@ sh scripts/install-local.sh downloads/nstdata-ai-n8n-nodes-nstdata-0.1.2.tgz "$H
 | Scrape a Page · 抓取网页 | 每条记录一个 HTTP(S) 地址，如 `{{ $json.url }}` | 所选格式的内容，或立即返回任务 ID |
 | Get Scrape Result · 查询结果 | 已提交任务的 `taskId` | 当前任务状态，完成后返回结果 |
 | Read Referenced Content · 读取引用 | `markdownRef` 或 `htmlRef`，以及对应内容类型 | `markdown` 或 `html` 字段里的正文 |
+| Prepare Knowledge Document · 网页转知识库文档 | 每项传一个 URL，也可以填写同一页面已有的任务 ID 续查 | 页面标题、Markdown 正文和带原文链接的分段数组 `chunks` |
 
 等待超时时，节点会保留原任务 ID，并返回 `timedOut: true`。把该 ID 传给 **Get Scrape Result** 可以续查。再次执行 **Scrape a Page** 会创建新任务，可能再次使用额度。下游节点应先判断任务已完成，再读取正文。服务端返回内容截断标记时，输出会带上 `truncated: true`。
+
+### 把网页作为知识库的资料来源
+
+[下载可导入的示例工作流](examples/webpage-to-knowledge.json)，导入后选用自己的 Crawl 凭据即可运行。
+
+上游传入 URL，在 Nstdata Crawl 中选择 **Prepare Knowledge Document**。节点默认请求主体内容的 Markdown，按标题和段落切分，保留代码块和表格。先筛选 `knowledgeStatus = ready`，再用 **Split Out** 拆分 `chunks`。每段都有正文 `text`、标题层级 `headings`、页面地址 `sourceUrl` 和引用链接 `citation`，可以交给文档加载器或数据库。只有标题带有明确的页内链接时，引用才会定位到该章节。单个过长的代码块或表格会标记 `oversize: true`，由下游决定如何处理。
+
+遇到截断、空正文、目标 HTTP 错误或任务仍在运行时，分段数组为空。等待超时可用原 URL 和返回的 `taskId` 填入 **Existing Task ID** 续查，避免重复提交。向量化和写库由下游节点完成。
 
 ## 示例工作流 · 每日咖啡晨报
 
