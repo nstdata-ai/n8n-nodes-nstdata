@@ -27,8 +27,8 @@ Turn URLs from a spreadsheet or webhook into Markdown, HTML, or links for the ne
 
 ## Choose your n8n setup
 
-- **Self-hosted n8n.** An owner or admin can open **Settings → Community nodes → Install**, enter `@nstdata-ai/n8n-nodes-nstdata`, and confirm installation. Your instance must allow unverified community nodes. After installation, add **Nstdata Crawl** to your workflow and select a Crawl API key. [n8n installation guide](https://docs.n8n.io/integrations/community-nodes/installation-and-management/gui-installation/)
-- **n8n Cloud.** The node is published on npm and is under review for the n8n verified directory. In the meantime, use the built-in **HTTP Request** node to call the Crawl API with your Nstdata API key.
+- **Self-hosted n8n.** Open the node picker and search for **Nstdata Crawl**. An owner or admin with installation permissions can install it from the panel. To install an exact npm version, use the archive instructions below.
+- **n8n Cloud.** Search the node picker for **Nstdata Crawl** and select the verified node. If your workspace has not installed it, ask an owner or admin to select **Install**. Add the node to the canvas and choose your Crawl API key credential. The node panel shows which version is available in Cloud. [n8n directory listing](https://n8n.io/integrations/nstdata-crawl/)
 
 Once installed, the node submits one page per input item. Wait for the content in the same step or pass the task ID downstream. The [daily coffee digest](#example-workflow--daily-coffee-digest) shows how to turn product pages into a scheduled email.
 

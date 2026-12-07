@@ -27,8 +27,8 @@
 
 ## 先选择你的 n8n 部署方式
 
-- **自托管 n8n。** 实例允许安装未验证社区节点时，所有者或管理员可打开 **Settings → Community nodes → Install**，输入 `@nstdata-ai/n8n-nodes-nstdata` 并确认安装。随后在工作流中添加 **Nstdata Crawl**，选择自己的 Crawl API Key 凭据。[n8n 安装说明](https://docs.n8n.io/integrations/community-nodes/installation-and-management/gui-installation/)
-- **n8n Cloud。** 节点已发布到 npm，正在等待 n8n 官方节点目录审核。审核期间，可使用内置 **HTTP Request** 节点，填入自己的 Nstdata API Key 调用 Crawl API。
+- **自托管 n8n。** 在画布上点加号，搜索 **Nstdata Crawl**。有安装权限的所有者或管理员可以从节点面板安装。若要安装指定 npm 版本，也可按下方步骤使用对应的安装包。
+- **n8n Cloud。** 在画布上搜索 **Nstdata Crawl** 并选择官方认证节点。如果工作区还没安装，请让所有者或管理员点击 **Install**。把节点加到画布后，选择自己的 Crawl API Key 凭据。Cloud 中可用的版本以节点面板为准。[n8n 官方目录](https://n8n.io/integrations/nstdata-crawl/)
 
 安装后，每条输入记录对应一个网页抓取任务。你可以在当前节点等正文，也可以把任务 ID 传给下游稍后查询。[每日咖啡晨报示例](#示例工作流--每日咖啡晨报)展示了如何把商品页整理成一封定时邮件。
 
