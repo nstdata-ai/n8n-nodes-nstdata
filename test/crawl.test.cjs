@@ -148,3 +148,29 @@ test('oversized blocks survive intact and pending knowledge tasks emit no chunks
 	assert.equal(pending.timedOut, true);
 	assert.deepEqual(pending.chunks, []);
 });
+
+test('site submission sends bounded discovery and conditional rendering in a single POST', async () => {
+ for (const enable of [false, true]) {
+  const params = {operation: 'site', url: 'https://example.org/', maxPages: 2, maxDepth: 1, jsRender: enable, jsWaitMs: 2300};
+  const calls = [];
+  const [[item]] = await run(context(params, req => { calls.push(req); return envelope({id: 'crawl-1'}); }));
+  assert.equal(item.json.crawlId, 'crawl-1');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'https://api.nstdata.io/api/v1/crawl');
+  assert.deepEqual(calls[0].body, {url: params.url, formats: ['markdown'], onlyMainContent: false, maxPages: 2, maxDepth: 1, ...(enable ? {jsRender: {waitFor: 2300}} : {})});
+ }
+});
+
+test('site results preserve readable pages when another Markdown reference fails, and forward the cursor', async () => {
+ const [[item]] = await run(context({operation: 'siteResults', crawlId: 'c1', afterCursor: 'batch-2'}, req => {
+  if (req.url.endsWith('/pages')) {
+   assert.deepEqual(req.qs, {limit: 2, afterCursor: 'batch-2'});
+   return envelope({data: [{status: 'completed', data: {markdownRef: 'expired'}}, {status: 'completed', data: {markdown: '# Valid'}}], nextCursor: 'batch-3'});
+  }
+  if (req.url.endsWith('/storage/read')) throw new Error('expired reference');
+  return envelope({status: 'completed'});
+ }));
+ assert.equal(item.json.nextCursor, 'batch-3');
+ assert.match(item.json.pages[0].error, /reference/);
+ assert.equal(item.json.pages[1].markdown, '# Valid');
+});
