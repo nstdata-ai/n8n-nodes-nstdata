@@ -11,16 +11,48 @@ export const fields: INodeProperties[] = [
 	{
 		displayName: 'Operation', name: 'operation', type: 'options', noDataExpression: true,
 		options: [
-			{ name: 'Prepare Knowledge Document', value: 'knowledge', action: 'Prepare a knowledge document' },
-			{ name: 'Scrape a Page', value: 'scrape', action: 'Scrape a page' },
+			{ name: 'Crawl Website', value: 'site', action: 'Crawl a website' },
 			{ name: 'Get Scrape Result', value: 'getResult', action: 'Get a scrape result' },
+			{ name: 'Get Website Crawl Results', value: 'siteResults', action: 'Get website crawl results' },
+			{ name: 'Prepare Knowledge Document', value: 'knowledge', action: 'Prepare a knowledge document' },
 			{ name: 'Read Referenced Content', value: 'read', action: 'Read referenced content' },
+			{ name: 'Scrape a Page', value: 'scrape', action: 'Scrape a page' },
 		], default: 'scrape',
 	},
 	{
 		displayName: 'URL', name: 'url', type: 'string', required: true, default: '', placeholder: 'https://example.com/',
 		description: 'Enter a URL or map the URL field from each incoming item',
-		displayOptions: { show: { operation: ['scrape', 'knowledge'] } },
+		displayOptions: { show: { operation: ['scrape', 'knowledge', 'site'] } },
+	},
+	{
+		displayName: 'Render JavaScript', name: 'jsRender', type: 'boolean', default: false,
+		displayOptions: { show: { operation: ['scrape', 'knowledge', 'site'] } },
+		description: 'Whether to render JavaScript before extracting content from newly submitted pages',
+	},
+	{
+		displayName: 'JS Wait (Milliseconds)', name: 'jsWaitMs', type: 'number', default: 5000,
+		typeOptions: { minValue: 1000, maxValue: 30000, numberPrecision: 0 },
+		displayOptions: { show: { operation: ['scrape', 'knowledge', 'site'], jsRender: [true] } },
+	},
+	{
+		displayName: 'Maximum Pages', name: 'maxPages', type: 'number', default: 3,
+		typeOptions: { minValue: 1, maxValue: 10, numberPrecision: 0 },
+		description: 'Maximum number of pages including the seed URL',
+		displayOptions: { show: { operation: ['site'] } },
+	},
+	{
+		displayName: 'Maximum Depth', name: 'maxDepth', type: 'number', default: 1,
+		typeOptions: { minValue: 0, maxValue: 10, numberPrecision: 0 },
+		displayOptions: { show: { operation: ['site'] } },
+	},
+	{
+		displayName: 'Crawl ID', name: 'crawlId', type: 'string', required: true, default: '={{ $json.crawlId }}',
+		displayOptions: { show: { operation: ['siteResults'] } },
+	},
+	{
+		displayName: 'After Cursor', name: 'afterCursor', type: 'string', default: '',
+		description: 'Leave empty for the first batch. Use nextCursor to read subsequent pages.',
+		displayOptions: { show: { operation: ['siteResults'] } },
 	},
 	{
 		displayName: 'Output Formats', name: 'formats', type: 'multiOptions', default: ['markdown'], required: true,

@@ -67,6 +67,59 @@ async function getResult(ctx: IExecuteFunctions, i: number, id: string, output: 
 	}
 }
 
+function numberSetting(ctx: IExecuteFunctions, i: number, name: string, fallback: number, min: number, max: number): number {
+	const value = ctx.getNodeParameter(name, i, fallback);
+	if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) {
+		throw new NodeOperationError(ctx.getNode(), name + ' must be a whole number between ' + min + ' and ' + max);
+	}
+	return value;
+}
+
+function renderSetting(ctx: IExecuteFunctions, i: number): IDataObject {
+	if (ctx.getNodeParameter('jsRender', i, false) !== true) return {};
+	const waitFor = numberSetting(ctx, i, 'jsWaitMs', 5000, 1000, 30000);
+	return { jsRender: { waitFor }, ...(waitFor > 20000 ? { timeout: waitFor + 10000 } : {}) };
+}
+
+async function siteResults(ctx: IExecuteFunctions, i: number, output: IDataObject) {
+	const id = String(ctx.getNodeParameter('crawlId', i)).trim();
+	if (!id || id === '.' || id === '..') throw new NodeOperationError(ctx.getNode(), 'A valid crawl ID is required');
+	output.crawlId = id;
+	const path = '/' + encodeURIComponent(id);
+	const state = await api(ctx, i, path, { method: 'GET' });
+	if (typeof state.status !== 'string') throw new NodeOperationError(ctx.getNode(), 'Missing website crawl status');
+	output.status = state.status;
+	if (['failed', 'expired', 'cancelled', 'canceled'].includes(state.status) || (state.status === 'completed' && state.success === false)) {
+		throw new NodeOperationError(ctx.getNode(), 'Website crawl ' + state.status);
+	}
+	if (state.status !== 'completed') return;
+	const cursor = String(ctx.getNodeParameter('afterCursor', i, '') || '');
+	const batch = await api(ctx, i, path + '/pages', { method: 'GET', qs: { limit: 2, ...(cursor ? { afterCursor: cursor } : {}) } });
+	if (!Array.isArray(batch.data)) throw new NodeOperationError(ctx.getNode(), 'Invalid website crawl page batch');
+	const pages: IDataObject[] = [];
+	for (const page of batch.data) {
+		if (!isObject(page)) throw new NodeOperationError(ctx.getNode(), 'Invalid website crawl page');
+		const { data, ...record } = page;
+		if (page.status === 'completed' && page.success !== false) {
+			if (isObject(data)) {
+				if (typeof data.markdown === 'string' && data.markdown.trim()) record.markdown = data.markdown;
+				else if (typeof data.markdownRef === 'string') {
+					try {
+						record.markdown = await readText(ctx, i, data.markdownRef);
+					} catch {
+						record.error = 'Unable to read the Markdown reference';
+					}
+				}
+				if (typeof data.truncated === 'boolean') record.truncated = data.truncated;
+			}
+			if (!record.error && (typeof record.markdown !== 'string' || !record.markdown.trim())) record.error = 'No readable Markdown';
+		}
+		pages.push(record);
+	}
+	output.pages = pages;
+	output.nextCursor = batch.nextCursor ?? null;
+}
+
 export class NstdataCrawl implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'Nstdata Crawl', name: 'nstdataCrawl', group: ['transform'], version: 1,
@@ -89,7 +142,18 @@ export class NstdataCrawl implements INodeType {
 			const output: IDataObject = {};
 			try {
 				const operation = this.getNodeParameter('operation', i);
-				if (operation === 'read') {
+				if (operation === 'siteResults') {
+					await siteResults(this, i, output);
+				} else if (operation === 'site') {
+					const url = String(this.getNodeParameter('url', i)).trim();
+					if (!/^https?:\/\//i.test(url) || !URL.canParse(url)) throw new NodeOperationError(this.getNode(), 'Provide an HTTP or HTTPS URL');
+					const body = { url, formats: ['markdown'], onlyMainContent: false,
+						maxPages: numberSetting(this, i, 'maxPages', 3, 1, 10),
+						maxDepth: numberSetting(this, i, 'maxDepth', 1, 0, 10), ...renderSetting(this, i) };
+					const task = await api(this, i, '', { method: 'POST', body });
+					if (typeof task.id !== 'string' || !task.id.trim()) throw new NodeOperationError(this.getNode(), 'No crawl ID was returned; check task history before resubmitting');
+					Object.assign(output, { url, crawlId: task.id, status: task.status ?? 'submitted' });
+				} else if (operation === 'read') {
 					const type = String(this.getNodeParameter('contentType', i));
 					output[type] = await readText(this, i, String(this.getNodeParameter('reference', i)));
 				} else if (operation === 'getResult') {
@@ -106,7 +170,7 @@ export class NstdataCrawl implements INodeType {
 					const options = this.getNodeParameter('options', i) as IDataObject;
 					let taskId = knowledge ? String(this.getNodeParameter('existingTaskId', i, '') ?? '').trim() : '';
 					if (!taskId) {
-						const body: IDataObject = { url, formats };
+						const body: IDataObject = { url, formats, ...renderSetting(this, i) };
 						if (typeof options.onlyMainContent === 'boolean') body.onlyMainContent = options.onlyMainContent;
 						else if (knowledge) body.onlyMainContent = true;
 						const submitted = await api(this, i, '/scrape', { method: 'POST', qs: { async: true }, body });
