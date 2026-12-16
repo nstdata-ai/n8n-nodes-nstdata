@@ -1,5 +1,7 @@
 # Qualify B2B leads in Google Sheets with Nstdata Crawl and AI
 
+**English** · [简体中文](README.zh-CN.md)
+
 Which companies on your list are worth a conversation? Add public websites to Google Sheets and describe your offer and ideal customer in an n8n form. Each result goes back to the original row with company facts, a fit score, supporting quotes and a suggested next step.
 
 **[Import and run the sample](IMPORT.md)** · [Workflow JSON](nstdata-b2b-google-sheets-v8.json) · [Blank sheet](leads-template.csv) · [Sample companies](leads-test.csv) · [Sheet access check](leads-check.csv)
@@ -103,6 +105,6 @@ Start with `priority` and `reason`. Follow an evidence ID such as `[E01]` into t
 
 ## Template scope
 
-This example includes a workflow, two guides and three CSV files. It contains no saved credentials, customer records, pinned responses or execution history. Supply your own spreadsheet ID, account credentials and model. The workflow starts unpublished.
+This example includes a workflow, an overview and import guide in English and Simplified Chinese, and three CSV files. It contains no saved credentials, customer records, pinned responses or execution history. Supply your own spreadsheet ID, account credentials and model. The workflow starts unpublished.
 
 The template was import-checked with n8n 2.47.4 and Nstdata Crawl 0.3.0. The example model ID is `gpt-4.1-mini`. Check your account’s model access and test the response format on the sample before using your own list.

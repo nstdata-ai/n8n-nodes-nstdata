@@ -1,5 +1,7 @@
 # Import and test the B2B lead qualification workflow
 
+**English** · [简体中文](IMPORT.zh-CN.md)
+
 [Workflow overview](README.md) · [Workflow JSON](nstdata-b2b-google-sheets-v8.json) · [Check sheet access](leads-check.csv) · [Sample companies](leads-test.csv) · [Blank template](leads-template.csv)
 
 Start in a private spreadsheet. First verify that n8n can update two rows without calling Crawl or the model. Then run a batch of five real websites to check enrichment and scoring.

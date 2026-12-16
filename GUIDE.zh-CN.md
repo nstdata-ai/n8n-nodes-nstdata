@@ -106,7 +106,7 @@ sh scripts/install-local.sh downloads/nstdata-ai-n8n-nodes-nstdata-0.3.0.tgz "$H
 
 先用[读写检查表](docs/workflows/b2b-lead-qualification/leads-check.csv)验证表格权限，这一步不会调用抓取服务或模型。再用[五家公开企业样例](docs/workflows/b2b-lead-qualification/leads-test.csv)测试完整流程。
 
-[工作流与评分说明（英文）](docs/workflows/b2b-lead-qualification/README.md) · [导入教程（英文）](docs/workflows/b2b-lead-qualification/IMPORT.md) · [工作流 JSON](docs/workflows/b2b-lead-qualification/nstdata-b2b-google-sheets-v8.json)
+[工作流与评分说明](docs/workflows/b2b-lead-qualification/README.zh-CN.md) · [中文导入教程](docs/workflows/b2b-lead-qualification/IMPORT.zh-CN.md) · [工作流 JSON](docs/workflows/b2b-lead-qualification/nstdata-b2b-google-sheets-v8.json)
 
 ## 示例工作流 · 每日咖啡晨报
 
