@@ -100,6 +100,14 @@ sh scripts/install-local.sh downloads/nstdata-ai-n8n-nodes-nstdata-0.3.0.tgz "$H
 
 遇到截断、空正文、目标 HTTP 错误或任务仍在运行时，分段数组为空。等待超时可用原 URL 和返回的 `taskId` 填入 **Existing Task ID** 续查，避免重复提交。向量化和写库由下游节点完成。
 
+## 示例工作流 · B2B 企业客户信息补全与智能筛选
+
+在 Google Sheets 填入企业官网，通过 n8n 表单提交产品介绍和目标客户画像。硬性条件每行填一条，必须覆盖的市场单独填。Nstdata Crawl 抓取官网后，工作流将企业信息、原文证据和跟进建议写回原行。明确违反任一硬性条件时得 0 分。没有明确冲突但证据不足时，分数留空，标记为 `Review`。
+
+先用[读写检查表](docs/workflows/b2b-lead-qualification/leads-check.csv)验证表格权限，这一步不会调用抓取服务或模型。再用[五家公开企业样例](docs/workflows/b2b-lead-qualification/leads-test.csv)测试完整流程。
+
+[工作流与评分说明（英文）](docs/workflows/b2b-lead-qualification/README.md) · [导入教程（英文）](docs/workflows/b2b-lead-qualification/IMPORT.md) · [工作流 JSON](docs/workflows/b2b-lead-qualification/nstdata-b2b-google-sheets-v8.json)
+
 ## 示例工作流 · 每日咖啡晨报
 
 这份工作流从 Counter Culture Coffee 的目录选出最多三款有 12 oz 规格在售的咖啡，用 Nstdata Crawl 读取商品页，再把商品图片、价格和简报发到邮箱，邮件附带完整的 HTML 文件。

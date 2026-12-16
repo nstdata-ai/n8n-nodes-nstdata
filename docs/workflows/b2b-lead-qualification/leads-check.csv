@@ -1,0 +1,4 @@
+﻿lead_id,website,status,company,industry,products,customers,business,score,priority,reason,evidence,source_url,potential_use_case,sales_opportunity,recommended_next_step,gap,breakdown,issue,checked_at,run_id
+C01,https://www.example.com/,Done,KEEP EXISTING ROW,,,,,,,,,,,,,,,,,
+C02,example.com,Pending,,,,,,,,,,,,,,,,,,
+C03,not a website,Pending,,,,,,,,,,,,,,,,,,

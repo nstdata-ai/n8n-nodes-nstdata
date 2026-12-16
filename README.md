@@ -100,6 +100,12 @@ Map a URL from an upstream node and choose **Prepare Knowledge Document**. The o
 
 Pending, truncated, empty and target HTTP error pages yield no passages. If the wait expires, pass the same URL and the returned `taskId` to **Existing Task ID** to resume without a second submission.
 
+## Example workflow · Qualify B2B leads in Google Sheets
+
+Add company websites to Google Sheets. In an n8n form, describe your product and ideal customer, list one requirement per line and specify any markets the company must serve. Nstdata Crawl collects evidence from each site. The workflow writes company details, quotes and a suggested next step back to each row. A confirmed conflict scores zero. If a requirement remains unverified and there is no conflict, the row goes to review without a score.
+
+[Workflow and scoring guide](https://github.com/nstdata-ai/n8n-nodes-nstdata/blob/main/docs/workflows/b2b-lead-qualification/README.md) · [Import and test](https://github.com/nstdata-ai/n8n-nodes-nstdata/blob/main/docs/workflows/b2b-lead-qualification/IMPORT.md) · [Download workflow JSON](https://github.com/nstdata-ai/n8n-nodes-nstdata/raw/refs/heads/main/docs/workflows/b2b-lead-qualification/nstdata-b2b-google-sheets-v8.json)
+
 ## Example workflow · Daily coffee digest
 
 The workflow selects up to three available 12 oz coffees from Counter Culture Coffee, reads their product pages with Nstdata Crawl, and emails a digest with product images, prices, and an HTML attachment. The template uses Chinese node labels.

@@ -1,0 +1,9 @@
+﻿lead_id,website,status,company,industry,products,customers,business,score,priority,reason,evidence,source_url,potential_use_case,sales_opportunity,recommended_next_step,gap,breakdown,issue,checked_at,run_id
+T01,https://prisync.com/,Pending,,,,,,,,,,,,,,,,,,
+T02,https://www.siegemedia.com/,Pending,,,,,,,,,,,,,,,,,,
+T03,https://linear.app/,Pending,,,,,,,,,,,,,,,,,,
+T04,https://www.benjerry.com/,Pending,,,,,,,,,,,,,,,,,,
+T05,https://www.starbucks.com/,Pending,,,,,,,,,,,,,,,,,,
+T06,www.prisync.com,Pending,,,,,,,,,,,,,,,,,,
+T07,not a website,Pending,,,,,,,,,,,,,,,,,,
+T08,https://www.example.com/,Done,KEEP EXISTING ROW,,,,,,,,,,,,,,,,,
