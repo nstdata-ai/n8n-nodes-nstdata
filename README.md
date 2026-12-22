@@ -88,7 +88,9 @@ Connect **Manual Trigger → Nstdata Crawl**. Choose **Scrape a Page**, enter `h
 | Crawl Website | Seed URL, maximum pages and depth | A crawl ID to poll |
 | Get Website Crawl Results | Crawl ID and optional cursor | Status, pages with Markdown, and next cursor |
 
-Turn on **Render JavaScript** when submitting a dynamic page. The default is off. The wait accepts 1,000–30,000 ms and defaults to 5,000 ms. A website crawl defaults to three pages at depth one. Poll the same crawl ID, then pass the cursor to read the next two pages.
+For a dynamic page, open **Nstdata Crawl → Parameters**, choose **Scrape a Page**, **Crawl Website** or **Prepare Knowledge Document**, then turn on **Render JavaScript** below **URL**. It defaults to off. Once enabled, **JS Wait (Milliseconds)** defaults to 5,000 ms and accepts 1,000–30,000 ms.
+
+A website crawl defaults to three pages at depth one. Poll the same crawl ID, then pass the cursor to read the next two pages.
 
 If the wait expires, the node returns the existing task ID and `timedOut: true`. Query that ID with **Get Scrape Result**. Executing **Scrape a Page** again submits a new task and may use more credits. Check for a completed status before consuming text. If the API reports truncation, the item includes `truncated: true`.
 

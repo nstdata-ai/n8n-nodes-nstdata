@@ -8,7 +8,7 @@ Download the JSON with **Download raw file** on GitHub. The two CSVs are only ne
 
 ## Before importing
 
-- Install the verified [Nstdata Crawl](https://n8n.io/integrations/nstdata-crawl/) node. This edition was tested with `@nstdata-ai/n8n-nodes-nstdata` 0.3.0 and self-hosted n8n 2.47.4. Ask an instance owner or administrator to [install the verified node](https://docs.n8n.io/integrations/community-nodes/installation/verified-install/) if it is missing. Confirm that **Render JavaScript** is available in **Submit pricing tasks**.
+- Install the verified [Nstdata Crawl](https://n8n.io/integrations/nstdata-crawl/) node. This edition was tested with `@nstdata-ai/n8n-nodes-nstdata` 0.3.0 and self-hosted n8n 2.47.4. Ask an instance owner or administrator to [install the verified node](https://docs.n8n.io/integrations/community-nodes/installation/verified-install/) if it is missing.
 - Use n8n Credentials for the [Nstdata API key](https://app.nstdata.io/) with Crawl access and the [DeepSeek API key](https://docs.n8n.io/integrations/builtin/credentials/deepseek/). The model step uses `deepseek-flash`. Both providers may charge.
 - Enable Google Sheets and Drive APIs in your Google Cloud project. Configure a [Google service account](https://docs.n8n.io/integrations/builtin/credentials/google/service-account/). Share one blank private spreadsheet with its email address as Editor. Use a dedicated spreadsheet and limit editor access.
 
@@ -20,6 +20,12 @@ Download the JSON with **Download raw file** on GitHub. The two CSVs are only ne
 4. Paste your spreadsheet URL or ID into `spreadsheetId` in **Monitor settings**. Keep `mode` at `preview`. The default example sends the public [PDFShift pricing page](https://pdfshift.io/pricing/) to the crawler.
 5. Run the manual trigger **Check now**. The manual path creates `PriceWatch_State` and `PriceWatch_Changes` if absent. It seeds the example only when **both tabs are new**. A successful first observation saves a baseline. Expect `Baseline` and just the `_setup` marker in the Changes tab if the example completes successfully. A first run with no alert is normal.
 6. Open **Run summary**. Check `state`, `summary` and `last_issue` in the State tab. Confirm the price, billing term, currency and allowance against the page. Run a second time and verify that unchanged values create no duplicate events.
+
+### Enable JavaScript rendering
+
+Open **Submit pricing tasks → Parameters**. With **Operation** set to **Scrape a Page**, look below **URL** for **Render JavaScript**. **Fetch by task ID** only retrieves results.
+
+Keep the expression `{{ $json.render }}` in this template. In `PriceWatch_State`, set column E (`render_js`) to `yes` for pages that load prices with JavaScript or `no` for static pages. The template requests a 3,500 ms wait when enabled. In a new, standalone Crawl node, use **Fixed** to turn the switch on manually.
 
 ### Quick checks
 

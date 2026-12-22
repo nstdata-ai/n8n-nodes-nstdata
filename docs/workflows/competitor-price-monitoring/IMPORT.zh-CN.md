@@ -8,12 +8,18 @@
 
 ## 首次导入
 
-1. 请实例管理员安装 [Nstdata Crawl](https://n8n.io/integrations/nstdata-crawl/) 0.3.0，包名为 `@nstdata-ai/n8n-nodes-nstdata`。在管理凭据的 n8n 项目中新建空白工作流，点击右上角 **… → Import from File**，选择 [JSON](monitor-prices-and-quotas.json)。检查画布上是否有 42 个节点和 7 张便签，暂不发布。[n8n 导入说明](https://docs.n8n.io/workflows/export-import/) 确认 **Submit pricing tasks** 节点有 Render JavaScript 开关。
+1. 请实例管理员安装 [Nstdata Crawl](https://n8n.io/integrations/nstdata-crawl/) 0.3.0，包名为 `@nstdata-ai/n8n-nodes-nstdata`。在管理凭据的 n8n 项目中新建空白工作流，点击右上角 **… → Import from File**，选择 [JSON](monitor-prices-and-quotas.json)。检查画布上是否有 42 个节点和 7 张便签，暂不发布。[n8n 导入说明](https://docs.n8n.io/workflows/export-import/)
 2. 在 n8n 凭据管理中分别保存[已开通 Crawl 的 Nstdata API 密钥](https://app.nstdata.io/)、[DeepSeek](https://docs.n8n.io/integrations/builtin/credentials/deepseek/) 和 [Google 服务账号](https://docs.n8n.io/integrations/builtin/credentials/google/service-account/)。Google 项目需启用 Sheets API 和 Drive API，把一张空白私有表格以编辑者权限分享给该服务账号。
 3. 两个 Crawl 节点选同一份 Nstdata 凭据，**Extract plans with DeepSeek** 选择 DeepSeek 凭据，模型使用 `deepseek-flash`。在画布第 2 区纵向排列的 6 个 Google Sheets 节点里选择同一份服务账号凭据。若编辑器没有自动匹配，在未绑定的节点分别选择。预览无需 Slack 或邮箱账号。
 4. 在 **Monitor settings** 的 `spreadsheetId` 粘贴完整 Google 表格链接或 ID，保留 `preview`。点 **Check now**。首次会建立 `PriceWatch_State` 和 `PriceWatch_Changes`，仅在两张表都是新建时写入示例。默认抓取公开的 PDFShift 定价页，预览也会产生 API 用量并写表。
 5. 查看 **Run summary** 与状态表的 `state`、`last_issue`、`summary`。首次正常结果为 Baseline，变化表只有初始化标记 `_setup`。第二次执行时，价格和额度都没变就不应新增事件。即使价格不变，页面内容改变仍可能触发模型。
 6. 如初始化因网络中断而缺列或只建好一个页签，保留历史数据，换两个全新页签名再手动运行。也可在 Google Sheets 中选择 **文件 → 导入 → 上传 → 插入新的工作表**，将 [State.csv](State.csv) 与 [Changes.csv](Changes.csv) 分别导入同一文档的两个新页签，在设置里填入对应名称。定时运行不会自动建立页签。
+
+## 开启 JavaScript 渲染
+
+双击第 3 区的 **Submit pricing tasks**，在 **Parameters** 中确认 **Operation** 为 **Scrape a Page**。**URL** 下方就是 **Render JavaScript**。另一个节点 **Fetch by task ID** 只取结果，没有这个选项。
+
+请保留模板中的表达式 `{{ $json.render }}`。在 `PriceWatch_State` 的 E 列（`render_js`）按网站设置，价格由 JavaScript 加载时填 `yes`，静态页面填 `no`。开启后，模板会让 Crawl 等待 3.5 秒再提取内容。单独新建 Crawl 节点时，使用 **Fixed** 模式即可手动打开开关。
 
 ## 快速排查
 
