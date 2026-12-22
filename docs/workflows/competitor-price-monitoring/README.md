@@ -1,0 +1,58 @@
+# Monitor competitor prices and plan limits in Google Sheets
+
+**English** · [简体中文](README.zh-CN.md)
+
+A competitor still charges $9 a month but now includes 500 credits instead of 1,000. At full use, each credit costs twice as much. This n8n workflow checks public pricing pages for changes like these and saves the old and new evidence side by side.
+
+**[Import and test the workflow](IMPORT.md)** · [Workflow JSON](monitor-prices-and-quotas.json) · [State.csv](State.csv) · [Changes.csv](Changes.csv)
+
+Start with a blank, private Google spreadsheet. The first manual run creates two tabs and checks one public example. Preview mode writes to the sheet and shows proposed messages in n8n. You can try it without Slack or an email account.
+
+## What gets flagged
+
+These examples use fictional values for the same plan, currency and billing period.
+
+| Previous terms | Current terms | What to look for |
+| --- | --- | --- |
+| $9 for 1,000 credits | $9 for 500 credits | `quota_cut_same_price`, allowance down 50%, cost per included credit up 100% at full use |
+| $20 per month, 5 concurrent requests | $24 per month, concurrency unclear | `price_increase` and a review of the missing limit when concurrency tracking is enabled |
+| $39 per month | $39 per month billed annually | Check the billing terms before comparing. The two amounts may have different commitments. |
+| Same verified offer | Same verified offer | No new event for the same values |
+
+## How a check works
+
+```mermaid
+flowchart TD
+    A["Check now or daily schedule"] --> B["Read enabled rows in Google Sheets"]
+    B --> C["Nstdata Crawl fetches public pricing pages in batches"]
+    C --> D{"Can a recent complete snapshot be reused?"}
+    D -->|Yes| H["Update row status"]
+    D -->|No| E["DeepSeek extracts plans from page excerpts"]
+    E --> F["Check evidence and compare like billing terms"]
+    F --> G["Record verified changes and flag gaps for review"]
+    G --> H
+    H --> I["Run summary and optional notifications"]
+```
+
+1. **Choose the scope.** Use one row for each page and product range. A precise `focus` such as `Core API plans. Main quota: included requests per month. Exclude add-ons.` helps separate plans from unrelated offers.
+2. **Read the page.** Nstdata Crawl can render JavaScript. The workflow polls unfinished tasks by ID. When the normalized content is unchanged and a complete snapshot is less than seven days old, the workflow can skip model extraction.
+3. **Compare the evidence.** DeepSeek extracts candidate plan values. The workflow checks those values against page text and compares matching plans, currencies, billing terms and units. A missing limit can require review even when the price change is clear.
+4. **Keep a history.** The workflow checks saved events before advancing the baseline. Repeating the same comparison should not create another event. Optional Slack and email delivery starts disabled.
+
+## Where to look after a run
+
+| Location | What it tells you |
+| --- | --- |
+| `PriceWatch_State` | One row per monitor. Check `state`, `last_issue` and `summary`. The latest saved plan data lives in `plans_json`. |
+| `PriceWatch_Changes` | One row per detected event. Compare `old_value` and `new_value` with `prior_evidence`, `current_evidence` and `pricing_url`. Ignore the `_setup` marker. |
+| **Run summary** in n8n | Counts, warnings, capture status, model token usage and any `slackPreview` or `emailPreview` entries for new events. |
+
+**Check the status even when there are no events.** `Baseline` is the first successful reference point. `Unchanged` and `No material change` indicate that the check found no new comparable change. `Waiting` needs another check. `Review` can mean a partial snapshot or an uncertain match. A row under review can still have a valid price event.
+
+## Coverage and privacy
+
+Regional pricing, monthly and annual toggles, hidden tiers, promotions and usage calculators can change what a crawler sees. A newly observed plan may have existed before. Check the linked source and the quoted text before acting. The `market` label supplies context and does not change the crawler's location.
+
+Use pages you have permission to monitor. Nstdata receives URLs and rendering options. DeepSeek receives selected page text, scope and market. Sheets stores task IDs, snapshots and evidence. Messages may include a private sheet link. Limit edit access and keep keys in n8n Credentials.
+
+V7.3 was tested on self-hosted n8n 2.47.4 with Nstdata Crawl 0.3.0 and `deepseek-flash`. The [setup guide](IMPORT.md) covers credentials, the first two runs, recovery and optional scheduling.

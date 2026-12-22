@@ -1,0 +1,2 @@
+event_id,detected_at,monitor_id,competitor,plan,event,priority,field,old_value,new_value,delta_pct,currency,billing,quota_unit,unit_cost_delta_pct,prior_evidence,current_evidence,pricing_url,prior_checked,snapshot_revision,delivery,slack_delivery,email_delivery,message
+_setup,,,,,,,,,,,,,,,,,,,,,,,

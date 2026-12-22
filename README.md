@@ -106,6 +106,12 @@ Add company websites to Google Sheets. In an n8n form, describe your product and
 
 [Workflow and scoring guide](https://github.com/nstdata-ai/n8n-nodes-nstdata/blob/main/docs/workflows/b2b-lead-qualification/README.md) · [Import and test](https://github.com/nstdata-ai/n8n-nodes-nstdata/blob/main/docs/workflows/b2b-lead-qualification/IMPORT.md) · [Download workflow JSON](https://github.com/nstdata-ai/n8n-nodes-nstdata/raw/refs/heads/main/docs/workflows/b2b-lead-qualification/nstdata-b2b-google-sheets-v8.json)
 
+## Example workflow · Monitor competitor prices and plan limits
+
+Track public pricing pages in Google Sheets. Nstdata Crawl collects the pages and DeepSeek extracts plan terms. The workflow records old and new evidence, including quota cuts at an unchanged price. Run the built-in example in preview mode before enabling optional Slack or email alerts.
+
+[Workflow overview](https://github.com/nstdata-ai/n8n-nodes-nstdata/blob/main/docs/workflows/competitor-price-monitoring/README.md) · [Import and test](https://github.com/nstdata-ai/n8n-nodes-nstdata/blob/main/docs/workflows/competitor-price-monitoring/IMPORT.md) · [简体中文](https://github.com/nstdata-ai/n8n-nodes-nstdata/blob/main/docs/workflows/competitor-price-monitoring/README.zh-CN.md) · [Download workflow JSON](https://github.com/nstdata-ai/n8n-nodes-nstdata/raw/refs/heads/main/docs/workflows/competitor-price-monitoring/monitor-prices-and-quotas.json)
+
 ## Example workflow · Daily coffee digest
 
 The workflow selects up to three available 12 oz coffees from Counter Culture Coffee, reads their product pages with Nstdata Crawl, and emails a digest with product images, prices, and an HTML attachment. The template uses Chinese node labels.
