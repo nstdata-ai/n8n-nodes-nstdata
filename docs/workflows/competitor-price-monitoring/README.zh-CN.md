@@ -6,7 +6,11 @@
 
 **[导入与测试教程](IMPORT.zh-CN.md)** · [工作流 JSON](monitor-prices-and-quotas.json) · [监测表模板](State.csv) · [变化记录表模板](Changes.csv)
 
-准备一份空白的私有 Google 表格即可开始。第一次手动运行会创建两个工作表，并检查一个示例网站。默认预览模式会写入表格，在 n8n 内显示拟发送的消息。试用时无需注册 Slack 或配置邮箱。
+准备一份空白的私有 Google 表格即可开始。第一次手动运行会创建两个工作表，并检查 [CurrencyBeacon](https://currencybeacon.com/pricing) 和 [Open Exchange Rates](https://openexchangerates.org/signup) 的公开定价页。默认预览模式会写入表格，在 n8n 内显示拟发送的消息。试用时无需注册 Slack 或配置邮箱。
+
+**第一次运行看哪里？** 打开 **Run summary**，确认 `outcome` 为 `OK`，两行都是 `Baseline`。监测范围涵盖 4 个 CurrencyBeacon 套餐和 3 个 Open Exchange Rates 付费套餐。打开表格的 `summary` 列核对月费和请求额度。首次运行只建立比较基线，零条变化是正常结果。
+
+如果一页失败，另一页仍可单独建立基线。打开 `captureSummary` 查看任务 ID、失败阶段、错误码及重试记录。默认仅对明确失败且符合条件的任务补抓一次，可能额外计费。[查看重试规则和恢复步骤](IMPORT.zh-CN.md#重试与错误排查)
 
 ## 哪些变化值得关注
 
@@ -55,4 +59,4 @@ flowchart TD
 
 仅监测获准采集的公开页面。Nstdata 接收网址和渲染选项，DeepSeek 接收筛选后的页面片段、监测范围与市场信息，Google Sheets 保存任务编号、快照和证据。消息中可能包含私有表格链接。请限制表格编辑权限，密钥只保存在 n8n 凭据中。
 
-V7.3 使用自托管 n8n 2.47.4、Nstdata Crawl 0.4.0 和 `deepseek-flash` 测试。[导入教程](IMPORT.zh-CN.md) 包含凭据配置、前两次运行检查、初始化恢复和定时设置。
+V7.4 使用自托管 n8n 2.47.4、Nstdata Crawl 0.4.0 和 `deepseek-flash` 测试。[导入教程](IMPORT.zh-CN.md) 包含凭据配置、前两次运行检查、初始化恢复和定时设置。

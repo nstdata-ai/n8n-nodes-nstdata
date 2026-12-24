@@ -1,2 +1,3 @@
 monitor_id,competitor,pricing_url,enabled,render_js,market,focus,state,last_checked,last_success,last_issue,pending_task,pending_time,pending_scope,verified_at,content_signature,config_signature,revision,plans_json,summary
-demo_pdf,PDFShift,https://pdfshift.io/pricing/,yes,yes,default,"Main PDF conversion API subscriptions. Main quota: included conversions or credits per month. Keep every regular displayed billing option and free tier. Exclude promos, minimum rates and custom quotes.",,,,,,,,,,,,,
+fx_beacon,CurrencyBeacon,https://currencybeacon.com/pricing,yes,no,default,"Monthly API cards. Expected plans: Free, Basic, Startup, Professional",,,,,,,,,,,,,
+fx_open,Open Exchange Rates,https://openexchangerates.org/signup,yes,no,default,"Monthly API cards. Expected plans: The Developer Plan, The Enterprise Plan, The Unlimited Plan",,,,,,,,,,,,,

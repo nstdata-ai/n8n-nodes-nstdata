@@ -6,7 +6,11 @@ A competitor still charges $9 a month but now includes 500 credits instead of 1,
 
 **[Import and test the workflow](IMPORT.md)** · [Workflow JSON](monitor-prices-and-quotas.json) · [State.csv](State.csv) · [Changes.csv](Changes.csv)
 
-Start with a blank, private Google spreadsheet. The first manual run creates two tabs and checks one public example. Preview mode writes to the sheet and shows proposed messages in n8n. You can try it without Slack or an email account.
+Start with a blank, private Google spreadsheet. The first manual run creates two tabs and checks the public pricing pages of [CurrencyBeacon](https://currencybeacon.com/pricing) and [Open Exchange Rates](https://openexchangerates.org/signup). Preview mode writes to the sheet and shows proposed messages in n8n. You can try it without Slack or an email account.
+
+**What should the first run show?** Open **Run summary** and look for `outcome` of `OK` and two `Baseline` rows. The starter rows cover four CurrencyBeacon plans and three paid Open Exchange Rates plans. Compare the monthly prices and request limits in the sheet’s `summary` column. The first run establishes a reference point, so zero changes is expected.
+
+If one site fails, the other can still establish its baseline. See `captureSummary` for task IDs, stages, error codes and retry history. The default settings allow one additional, potentially billable capture after a confirmed temporary failure. [Check the retry and recovery rules](IMPORT.md#retries-and-diagnostics)
 
 ## What gets flagged
 
@@ -55,4 +59,4 @@ Regional pricing, monthly and annual toggles, hidden tiers, promotions and usage
 
 Use pages you have permission to monitor. Nstdata receives URLs and rendering options. DeepSeek receives selected page text, scope and market. Sheets stores task IDs, snapshots and evidence. Messages may include a private sheet link. Limit edit access and keep keys in n8n Credentials.
 
-V7.3 was tested on self-hosted n8n 2.47.4 with Nstdata Crawl 0.4.0 and `deepseek-flash`. The [setup guide](IMPORT.md) covers credentials, the first two runs, recovery and optional scheduling.
+V7.4 was tested on self-hosted n8n 2.47.4 with Nstdata Crawl 0.4.0 and `deepseek-flash`. The [setup guide](IMPORT.md) covers credentials, the first two runs, recovery and optional scheduling.
