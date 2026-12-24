@@ -128,7 +128,7 @@
       "name": "Validate settings",
       "position": [
         528,
-        320
+        176
       ]
     },
     {
@@ -136,7 +136,7 @@
       "id": "66ce10c1-8edb-54bd-8c09-3abbbc8ff4d6",
       "position": [
         1696,
-        608
+        464
       ],
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
@@ -171,7 +171,7 @@
       "id": "13fdcc0e-8e65-52ad-8c3c-36ec4d6b4423",
       "name": "Prepare monitors",
       "position": [
-        2688,
+        2784,
         224
       ]
     },
@@ -179,7 +179,7 @@
       "name": "Capture in batches",
       "id": "450e0b2f-d3c3-5202-81cd-0cae6e416c64",
       "position": [
-        2912,
+        2944,
         224
       ],
       "type": "n8n-nodes-base.splitInBatches",
@@ -370,7 +370,7 @@
       "name": "Check one website",
       "id": "255e223d-035f-5372-8b33-571fff2ef3b9",
       "position": [
-        2688,
+        2656,
         944
       ],
       "type": "n8n-nodes-base.splitInBatches",
@@ -491,8 +491,8 @@
       "id": "d4a9ff5d-d5bf-583c-a82a-066ae61e2492",
       "name": "Prepare changes",
       "position": [
-        2688,
-        1744
+        2592,
+        1936
       ]
     },
     {
@@ -500,7 +500,7 @@
       "id": "ce16255f-171c-5ce6-a379-4b4b7ec31cd3",
       "position": [
         1696,
-        832
+        640
       ],
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
@@ -806,7 +806,7 @@
       "id": "9d16187e-7e7b-5735-abfb-571366a83ab2",
       "position": [
         1696,
-        1056
+        1168
       ],
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
@@ -992,8 +992,8 @@
       "id": "bff70454-9aed-5cc3-85c7-48d368c79323",
       "name": "Claim alert IDs",
       "position": [
-        3008,
-        1616
+        3024,
+        1984
       ]
     },
     {
@@ -1001,7 +1001,7 @@
       "id": "844ea1b6-7a42-5b28-8c96-bf33b9ef242e",
       "position": [
         1696,
-        1280
+        1360
       ],
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
@@ -1092,7 +1092,7 @@
       "name": "Check recipients & route",
       "position": [
         3328,
-        1616
+        1904
       ]
     },
     {
@@ -1102,7 +1102,7 @@
       "typeVersion": 2.2,
       "position": [
         3568,
-        1616
+        1904
       ],
       "parameters": {
         "conditions": {
@@ -1155,7 +1155,7 @@
       "name": "Notify Slack",
       "position": [
         3776,
-        1488
+        1664
       ],
       "disabled": true
     },
@@ -1166,7 +1166,7 @@
       "typeVersion": 2.2,
       "position": [
         4000,
-        1616
+        1904
       ],
       "parameters": {
         "conditions": {
@@ -1204,7 +1204,7 @@
       "name": "Email messages",
       "position": [
         4224,
-        1488
+        1664
       ]
     },
     {
@@ -1227,7 +1227,7 @@
       "name": "Notify Email",
       "position": [
         4448,
-        1488
+        1664
       ],
       "disabled": true
     },
@@ -1241,7 +1241,7 @@
       "name": "Classify delivery",
       "position": [
         4688,
-        1616
+        2016
       ]
     },
     {
@@ -1253,8 +1253,8 @@
       "id": "77628b61-2d76-56a4-87f4-bf070e6b4e91",
       "name": "Run summary",
       "position": [
-        2208,
-        1744
+        2000,
+        1888
       ]
     },
     {
@@ -1262,7 +1262,7 @@
       "id": "b48837c0-16cb-5f80-b0f9-cd8863a03082",
       "position": [
         1696,
-        160
+        144
       ],
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
@@ -1288,7 +1288,7 @@
       "id": "b9e4959c-f87b-5d61-9fa0-cbdabb83255c",
       "position": [
         1696,
-        384
+        304
       ],
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
@@ -1328,8 +1328,8 @@
       },
       "notes": "Build a bounded request for the next read, write or verification. Only trusted paths can select operations.",
       "position": [
-        880,
-        736
+        2272,
+        944
       ]
     },
     {
@@ -1341,8 +1341,8 @@
         "jsCode": "const op=$input.first().json,cfg=$('Validate settings').first().json;\nconst status=['monitor_id',...cfg.statusFields],full=[...status,...cfg.snapshotFields];\nconst delivery=['event_id','delivery','slack_delivery','email_delivery'];\nconst keys=new Set();\nreturn op.rows.map(row=>{\n if(!row||typeof row!=='object')throw Error('Invalid sheet input');\n const fields=Object.keys(row);\n if(op.step==='state'){\n  const allowed=fields.length===status.length?status:full;\n  if(fields.length!==allowed.length||allowed.some(k=>!(k in row)))throw Error('Unrecognized state fields');\n }\n if(['claim','delivery'].includes(op.step)&&\n   (fields.length!==delivery.length||delivery.some(k=>!(k in row))))throw Error('Invalid delivery fields');\n if(['events','state','claim','delivery'].includes(op.step)){\n  const key=op.step==='state'?row.monitor_id:row.event_id;\n  if(!key||keys.has(key))throw Error('Missing or repeated row key');\n  keys.add(key);\n }\n return {json:row};\n});"
       },
       "position": [
-        1104,
-        736
+        928,
+        1232
       ]
     },
     {
@@ -1357,8 +1357,8 @@
       },
       "notes": "Outputs from top to bottom: Create, Initialize, Read, Log changes, Update state, Update delivery, Finish",
       "position": [
-        1328,
-        672
+        1200,
+        1184
       ]
     },
     {
@@ -1371,8 +1371,8 @@
       },
       "notes": "Verify every changed row. A failed verification stops the workflow before the next write or notification.",
       "position": [
-        2048,
-        736
+        1904,
+        1248
       ]
     },
     {
@@ -1387,8 +1387,8 @@
       },
       "notes": "Outputs from top to bottom: Next step, Monitor, Compare, Claim, Route alerts, Finish",
       "position": [
-        2272,
-        688
+        2064,
+        1344
       ]
     },
     {
@@ -1400,7 +1400,7 @@
         "color": 7,
         "width": 752,
         "height": 736,
-        "content": "## 1. Start here\nPaste the URL or ID of a private spreadsheet in Monitor settings. Use Check now before scheduling daily runs."
+        "content": "## 1. Start with a manual run\nPaste the private spreadsheet URL in **Monitor settings**.  \nUse **Check now** to initialize both tabs before scheduling."
       },
       "position": [
         0,
@@ -1414,9 +1414,9 @@
       "typeVersion": 1,
       "parameters": {
         "color": 7,
-        "width": 1728,
-        "height": 1488,
-        "content": "## 2. Connect Google Sheets\nUse one service account on the six green nodes. The workflow checks saved values before updating baselines or sending alerts."
+        "width": 1744,
+        "height": 1632,
+        "content": "## 2. Connect the six Google Sheets nodes\nUse one service account for all six operations.  \nThe workflow reads back saved values before it updates baselines or sends alerts."
       },
       "position": [
         784,
@@ -1432,7 +1432,7 @@
         "color": 7,
         "width": 2400,
         "height": 720,
-        "content": "## 3. Capture pricing pages\nUse Nstdata Crawl 0.3.0 for JavaScript rendering. Submit in batches and poll unfinished tasks by ID."
+        "content": "## 3. Capture pricing pages\nThe default batch size is four pages. Pending tasks are checked by ID.  \nSet `render_js` to `yes` only for pages that load prices dynamically."
       },
       "position": [
         2560,
@@ -1446,12 +1446,12 @@
       "typeVersion": 1,
       "parameters": {
         "color": 7,
-        "width": 2400,
+        "width": 2336,
         "height": 592,
-        "content": "## 4. Check evidence and compare plans\nA verified price can change while a missing allowance remains under review. Input rows and current capture evidence stay separate."
+        "content": "## 4. Compare verified plans\nSkip model calls when the page fingerprint is unchanged.  \nA price change can still be verified when a quota needs review."
       },
       "position": [
-        2560,
+        2624,
         768
       ]
     },
@@ -1462,13 +1462,13 @@
       "typeVersion": 1,
       "parameters": {
         "color": 7,
-        "width": 1344,
-        "height": 432,
-        "content": "## 5. Record changes and review the run\nCheck status, warnings and previews in Run summary. Edit only A–G in the State tab. Use a new ID for each new scope."
+        "width": 1888,
+        "height": 496,
+        "content": "## 5. Verify the results\nCheck **Run summary** for saved snapshots, warnings and alert previews.  \nEdit only columns A–G of the State tab. Give each new scope a unique ID."
       },
       "position": [
-        1552,
-        1536
+        1008,
+        1680
       ]
     },
     {
@@ -1479,12 +1479,12 @@
       "parameters": {
         "color": 7,
         "width": 2016,
-        "height": 464,
-        "content": "## 6. Optional notifications\nEnable Notify Slack or Notify Email and configure destinations before live mode. Preview skips delivery. Failed claims stop before sending."
+        "height": 752,
+        "content": "## 6. Send optional alerts\nPreview never sends messages. For live delivery, set `channels` and the destinations.  \nConnect credentials and enable the matching Slack or email nodes."
       },
       "position": [
         2944,
-        1392
+        1488
       ]
     },
     {
@@ -1494,13 +1494,13 @@
       "typeVersion": 1,
       "parameters": {
         "color": 1,
-        "width": 800,
-        "height": 1408,
-        "content": "### How it works\nProduct teams can track subscription prices and catch quota cuts at unchanged prices. Run manually or daily at 08:00 Asia/Shanghai. Nstdata Crawl retrieves public pages. DeepSeek extracts plans from selected evidence. Google Sheets stores verified snapshots and events. An uncertain allowance goes to review without hiding a comparable price change. Ambiguous prices, renames or billing changes need human review.\n\n### Setup\n1. Install **Nstdata Crawl 0.3.0**. Confirm **Render JavaScript** appears in Submit pricing tasks. Connect the same Crawl API credential to both Crawl nodes. Select a **DeepSeek** credential in Extract plans with DeepSeek.\n2. Enable Sheets and Drive APIs. Share a blank private Google spreadsheet with your service account as Editor. Select the same Google service account credential on all six Google Sheets nodes in section 2.\n3. Paste the spreadsheet URL or ID in **Monitor settings**. Run **Check now** in **preview**. The first manual run creates two tabs and checks the public PDFShift example. Both providers may charge. Preview writes to Sheets without sending messages.\n4. Inspect **Run summary** and PriceWatch_State. Expect a baseline or inspect last_issue. The first run records no changes. Later runs add verified events to PriceWatch_Changes.\n\n### Customization\nDisable the example row. Add a new row for each public HTTPS page. Copy the first seven fields and use a unique ID. Specify the allowance in focus, for example `Main quota: credits per month.` Adjust the timezone before scheduling. To send alerts, configure destinations and credentials, enable the selected sender nodes and switch mode to live."
+        "width": 704,
+        "height": 480,
+        "content": "### How it works\n\nRun **Check now** or publish for daily checks at 08:00 in Asia/Shanghai. Nstdata Crawl reads public pricing pages. DeepSeek extracts prices and allowances. The workflow checks the evidence and compares verified plans with the last snapshot in Google Sheets. A lower quota can trigger a change even if the price stays the same.\n\n### Setup\n\n1. Install **Nstdata Crawl** (0.3.0 or later). Connect the same API credential to both Crawl nodes in section 3. Select a DeepSeek credential in **Extract plans with DeepSeek**.\n2. Enable the Google Sheets and Drive APIs. Share a blank private spreadsheet with your Google service account as Editor. Assign that credential to all six Sheets nodes in section 2.\n3. Paste the spreadsheet URL or ID into **Monitor settings**. Keep `mode` set to `preview`. Run **Check now** to create both tabs and check PDFShift. Crawl and DeepSeek may charge for this test. Preview writes to Sheets without sending alerts.\n4. Open **Run summary**. Look for a baseline in `PriceWatch_State` or check `last_issue`. The first snapshot records no change. Later runs add verified differences to `PriceWatch_Changes`.\n\n### Customization\n\nDisable the example row. Add one public HTTPS URL per row with a unique ID. Use column E for JavaScript rendering. Check the timezone before scheduling. Configure your chosen alert channel before switching to live mode."
       },
       "position": [
-        -864,
-        -48
+        -752,
+        -64
       ]
     }
   ],

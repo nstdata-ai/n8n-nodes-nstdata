@@ -8,13 +8,13 @@ Download the JSON with **Download raw file** on GitHub. The two CSVs are only ne
 
 ## Before importing
 
-- Install the verified [Nstdata Crawl](https://n8n.io/integrations/nstdata-crawl/) node. This edition was tested with `@nstdata-ai/n8n-nodes-nstdata` 0.3.0 and self-hosted n8n 2.47.4. Ask an instance owner or administrator to [install the verified node](https://docs.n8n.io/integrations/community-nodes/installation/verified-install/) if it is missing.
+- Install the verified [Nstdata Crawl](https://n8n.io/integrations/nstdata-crawl/) node. This edition was tested with `@nstdata-ai/n8n-nodes-nstdata` 0.4.0 and self-hosted n8n 2.47.4. Ask an instance owner or administrator to [install the verified node](https://docs.n8n.io/integrations/community-nodes/installation/verified-install/) if it is missing.
 - Use n8n Credentials for the [Nstdata API key](https://app.nstdata.io/) with Crawl access and the [DeepSeek API key](https://docs.n8n.io/integrations/builtin/credentials/deepseek/). The model step uses `deepseek-flash`. Both providers may charge.
 - Enable Google Sheets and Drive APIs in your Google Cloud project. Configure a [Google service account](https://docs.n8n.io/integrations/builtin/credentials/google/service-account/). Share one blank private spreadsheet with its email address as Editor. Use a dedicated spreadsheet and limit editor access.
 
 ## First run
 
-1. Create a blank workflow in the project that owns the credentials. Open **… → Import from File** and select [the JSON](monitor-prices-and-quotas.json). Check that the canvas has 42 nodes and 7 notes. [n8n import instructions](https://docs.n8n.io/workflows/export-import/) Leave the schedule inactive.
+1. Create a blank workflow in the project that owns the credentials. Open **… → Import from File** and select [the JSON](monitor-prices-and-quotas.json). The canvas has 42 executable nodes, one yellow setup note and six white section notes. Start in section 1 and check **Run summary** in section 5. Leave the delivery nodes in section 6 disabled for the preview. [n8n import instructions](https://docs.n8n.io/workflows/export-import/) Leave the schedule inactive.
 2. Choose the Nstdata Crawl API credential in **Submit pricing tasks** and **Fetch by task ID**. Select the predefined **DeepSeek** credential in **Extract plans with DeepSeek**.
 3. Select the same **Google Service Account** credential on the **six Google Sheets nodes in section 2**. They form a single column from Create missing tabs to Update delivery flags. If your editor does not apply a selection across matching nodes, select it in each unbound node.
 4. Paste your spreadsheet URL or ID into `spreadsheetId` in **Monitor settings**. Keep `mode` at `preview`. The default example sends the public [PDFShift pricing page](https://pdfshift.io/pricing/) to the crawler.
@@ -34,6 +34,7 @@ Keep the expression `{{ $json.render }}` in this template. In `PriceWatch_State`
 | Missing node or no **Render JavaScript** | Verify the scoped package and version, then reopen the editor. |
 | The sheet cannot be opened | Check the full spreadsheet URL, editor access for the service account, and the credential on all six nodes. |
 | No preview appears | Check `events`, `warnings` and the State tab. An unchanged page, first baseline or pending task can leave both preview lists empty. |
+| `Review` with `Capture failed` | Inspect **Fetch by task ID** and the task status in Crawl. If the task failed, check access and credits before running **Check now** again. Keep the same tabs. The first valid result establishes the baseline. A new capture can incur another charge. |
 | A site is marked `Review` | Read `last_issue` and compare the quoted evidence to the pricing page before changing the monitored scope. |
 
 ### How the six Sheets nodes work

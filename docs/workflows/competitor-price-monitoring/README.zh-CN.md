@@ -55,4 +55,4 @@ flowchart TD
 
 仅监测获准采集的公开页面。Nstdata 接收网址和渲染选项，DeepSeek 接收筛选后的页面片段、监测范围与市场信息，Google Sheets 保存任务编号、快照和证据。消息中可能包含私有表格链接。请限制表格编辑权限，密钥只保存在 n8n 凭据中。
 
-V7.3 使用自托管 n8n 2.47.4、Nstdata Crawl 0.3.0 和 `deepseek-flash` 测试。[导入教程](IMPORT.zh-CN.md) 包含凭据配置、前两次运行检查、初始化恢复和定时设置。
+V7.3 使用自托管 n8n 2.47.4、Nstdata Crawl 0.4.0 和 `deepseek-flash` 测试。[导入教程](IMPORT.zh-CN.md) 包含凭据配置、前两次运行检查、初始化恢复和定时设置。
