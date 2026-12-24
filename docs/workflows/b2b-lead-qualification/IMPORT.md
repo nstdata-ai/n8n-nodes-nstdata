@@ -17,13 +17,13 @@ On GitHub, open each file below and select **Download raw file**. If you downloa
 | [leads-test.csv](leads-test.csv) | Tab named `Sample` for the live website test. |
 | [leads-template.csv](leads-template.csv) | Tab named `Leads` for your own URLs. It has 100 unused IDs. |
 
-In n8n, open the node picker with **+**, search for **Nstdata Crawl** and install the [verified node](https://n8n.io/integrations/nstdata-crawl/) if missing. An owner or administrator can [enable and install verified nodes](https://docs.n8n.io/integrations/community-nodes/installation/verified-install/). The npm package is `@nstdata-ai/n8n-nodes-nstdata`. The tested setup used n8n 2.47.4 and package 0.3.0.
+In n8n, open the node picker with **+**, search for **Nstdata Crawl** and install the [verified node](https://n8n.io/integrations/nstdata-crawl/) if missing. An owner or administrator can [enable and install verified nodes](https://docs.n8n.io/integrations/community-nodes/installation/verified-install/). The npm package is `@nstdata-ai/n8n-nodes-nstdata`. The canvas was checked in n8n 2.47.4 with package 0.4.0.
 
 ## 2. Import the workflow
 
 1. Create a **blank workflow** in the project that will own the credentials.
 2. In the upper-right **…** menu, choose **Import from File** or **Import JSON**, depending on the editor version. Select the workflow JSON. [n8n import instructions](https://docs.n8n.io/workflows/export-import/)
-3. Check for **Start a batch** on the left, **Sheet settings** beside it and five colored notes. All 39 items should load. An unknown Crawl node usually means the package is missing.
+3. Start with the yellow setup note at the top left. Seven white notes group the 34 executable nodes (42 items in total). Section 1 contains **Start a batch** and **Sheet settings**. Section 6 verifies writes and section 7 shows the batch summary. An unknown Crawl node usually means the package is missing.
 4. Keep the workflow unpublished for testing. Leave node names and expressions intact. Other nodes refer to them by name.
 
 ## 3. Set up Google Sheets
@@ -120,6 +120,8 @@ The form triggers each batch. Editing the sheet alone does not start a run. Befo
 | Symptom | What to check |
 | --- | --- |
 | Unknown node or missing action | Verify the scoped Nstdata package and its version. Reopen the workflow after installation. |
+| Test form returns HTTP 401 in a headless browser | Open **Execute** in the n8n editor in a regular browser and use the test form it opens. **Start a batch** ignores automated clients by default. |
+| The batch says it could not read the sheet | Inspect **Read lead rows**. If the connection closed before any rows were read, confirm the run has stopped and retry. For a later failure, check the saved rows before submitting again. |
 | RS256 or invalid key error | Use `private_key` from the service account file, including the boundary lines and real line breaks. `private_key_id` is only an identifier. |
 | 403, 404 or read failure | Check the file ID, exact tab name, both Google APIs, file sharing and the identity used by all four nodes. |
 | Read succeeds but writes fail | Confirm Editor access and check protected ranges. Keep the 21 headers, `lead_id` match and field mapping intact. |

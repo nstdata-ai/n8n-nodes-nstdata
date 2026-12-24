@@ -8,7 +8,7 @@
 
 ## 首次导入
 
-1. 请实例管理员安装 [Nstdata Crawl](https://n8n.io/integrations/nstdata-crawl/) 0.3.0，包名为 `@nstdata-ai/n8n-nodes-nstdata`。在管理凭据的 n8n 项目中新建空白工作流，点击右上角 **… → Import from File**，选择 [JSON](monitor-prices-and-quotas.json)。检查画布上是否有 42 个节点和 7 张便签，暂不发布。[n8n 导入说明](https://docs.n8n.io/workflows/export-import/)
+1. 请实例管理员安装 [Nstdata Crawl](https://n8n.io/integrations/nstdata-crawl/)，本次测试使用 0.4.0，包名为 `@nstdata-ai/n8n-nodes-nstdata`。在管理凭据的 n8n 项目中新建空白工作流，点击右上角 **… → Import from File**，选择 [JSON](monitor-prices-and-quotas.json)。画布包含 42 个执行节点、1 张黄色总览和 6 张白色分区便签。从第 1 区手动运行，在第 5 区查看 **Run summary**。预览时保持第 6 区的发送节点禁用，暂不发布。[n8n 导入说明](https://docs.n8n.io/workflows/export-import/)
 2. 在 n8n 凭据管理中分别保存[已开通 Crawl 的 Nstdata API 密钥](https://app.nstdata.io/)、[DeepSeek](https://docs.n8n.io/integrations/builtin/credentials/deepseek/) 和 [Google 服务账号](https://docs.n8n.io/integrations/builtin/credentials/google/service-account/)。Google 项目需启用 Sheets API 和 Drive API，把一张空白私有表格以编辑者权限分享给该服务账号。
 3. 两个 Crawl 节点选同一份 Nstdata 凭据，**Extract plans with DeepSeek** 选择 DeepSeek 凭据，模型使用 `deepseek-flash`。在画布第 2 区纵向排列的 6 个 Google Sheets 节点里选择同一份服务账号凭据。若编辑器没有自动匹配，在未绑定的节点分别选择。预览无需 Slack 或邮箱账号。
 4. 在 **Monitor settings** 的 `spreadsheetId` 粘贴完整 Google 表格链接或 ID，保留 `preview`。点 **Check now**。首次会建立 `PriceWatch_State` 和 `PriceWatch_Changes`，仅在两张表都是新建时写入示例。默认抓取公开的 PDFShift 定价页，预览也会产生 API 用量并写表。
@@ -28,6 +28,7 @@
 | 找不到节点或没有 **Render JavaScript** | 检查安装的包名及版本，重新打开编辑器 |
 | 无法访问表格 | 核对表格链接、服务账号的编辑权限和 6 个节点的凭据 |
 | 没有通知预览 | 查看 `events`、`warnings` 和监测表。首次基线、没有变化或抓取未完成时，预览可能为空 |
+| `Review` 且提示 `Capture failed` | 先看 **Fetch by task ID** 的输出，再到 Crawl 核对任务状态。确认任务已失败后，检查访问权限和余额，保留原页签再点 **Check now**。首次有效结果才会建立基线。重新抓取可能再次计费。 |
 | 某一行显示 `Review` | 打开 `last_issue`，先对照原网页和证据，再决定是否调整监测范围 |
 
 ## 第 2 区需要配置的六个节点

@@ -62,7 +62,7 @@
       "name": "Sheet settings",
       "id": "decdde57-a04d-51dd-8455-d0a8a559c091",
       "position": [
-        220,
+        192,
         0
       ],
       "type": "n8n-nodes-base.set",
@@ -102,7 +102,7 @@
         "jsCode": "const cfg=$input.first().json,form=$('Start a batch').first().json;\nconst clean=v=>typeof v==='string'?v.trim().replace(/\\s+/g,' '):'';\nconst product=clean(form.product),profile=clean(form.profile),language=/[\\u3400-\\u9fff]/u.test(product+profile)?'zh':'en';\nconst fail=issue=>[{json:{ok:false,language,issue}}];\nif([product,profile].some(t=>t.length>1200||(t.match(/[\\p{L}\\p{N}]/gu)||[]).length<6))return fail('input');\nif(/(?:\\bsk-[\\w-]{18,}|\\bBearer\\s+\\S{14,}|(?:password|api[_ -]?key|access[_ -]?token|密码|密钥)\\s*[:=：]\\s*\\S+)/i.test(product+' '+profile))return fail('private');\nconst spreadsheetId=String(cfg.spreadsheetId||'').trim(),tabName=String(cfg.tabName||'').trim();\nif(!/^[\\w-]{22,150}$/.test(spreadsheetId)||!tabName||spreadsheetId.startsWith('REPLACE_'))return fail('setup');\n// Optional structured fields are authoritative. Preserve explicit conditions from older profiles as well.\nconst must=String(form.requirements||'').trim(),region=String(form.market||'').trim();\nif(must.length>900||region.length>160||/https?:\\/\\/|(?:sk-[\\w-]{16}|Bearer\\s+\\S+|password\\s*[:=]|api[_ -]?key\\s*[:=])/i.test(must+' '+region))return fail('requirements');\nconst rules=[],seenRules=new Set();\nconst marker=/(?:必须|须在|需在|要求在|只能|仅限|只接受|限定|排除|不得|不能|禁止|不可|至少|不接受|只做|只要|只考虑|必须有|需要在|只限|应当|硬性条件|\\b(?:must|exclude(?:s|d)?|require[sd]?|only|at least|no less than|cannot|mandatory|shall|needs? to)\\b)/i;\nconst boxes=[\n ['Spain','西班牙','España','Espana'],['Canada','加拿大'],['United States','美国','USA','United States of America','U.S.'],['United Kingdom','英国','UK','Britain'],['Germany','德国','Deutschland'],['France','法国'],['Italy','意大利','Italia'],['Brazil','巴西','Brasil'],['China','中国'],['Singapore','新加坡'],['Japan','日本'],['Australia','澳大利亚','澳洲'],['India','印度'],['Mexico','墨西哥','México'],['Netherlands','荷兰'],['Portugal','葡萄牙'],['South Korea','韩国'],['United Arab Emirates','阿联酋','UAE'],['Indonesia','印度尼西亚','印尼'],['Malaysia','马来西亚'],['Thailand','泰国'],['Vietnam','越南'],['Poland','波兰'],['Hong Kong','香港'],['Taiwan','台湾'],['Sweden','瑞典'],['Switzerland','瑞士'],['Belgium','比利时'],['Turkey','土耳其','Türkiye'],['Argentina','阿根廷'],['Chile','智利'],['Ireland','爱尔兰'],['Denmark','丹麦'],['Europe','欧洲'],['New Zealand','新西兰'],['Dubai','迪拜'],['Madrid','马德里'],['Barcelona','巴塞罗那']\n];\nfunction has(s,v){\n return s.toLowerCase().includes(v.toLowerCase())&&(/[\\u3400-\\u9fff]/u.test(v)||new RegExp('(?:^|[^a-z])'+v.replace(/\\./g,'\\\\.')+'(?:$|[^a-z])','i').test(s));\n}\nfunction add(text,kind='rule',aliases=[],negative=false){\n const clean=text.trim().replace(/^[\\s•*-]+/,'').replace(/[。.,，]$/,'');\n if(!clean)return;\n const key=kind+'|'+(aliases.length?aliases[0]+'|'+negative:clean.toLowerCase());\n if(seenRules.has(key))return;\n seenRules.add(key);\n rules.push({id:'R'+(rules.length+1),text:clean,kind,aliases,negative});\n}\nlet ambiguous=false;\nfunction marketRule(names,neg=false){\n const nm=names[0];\n add(language==='zh'?(neg?'不得在':'必须在')+(names[1]||nm)+'经营':(neg?'Must not operate in ':'Must operate in ')+nm,'market',names,neg);\n}\nconst isGeo=s=>/(?:在.{1,28}(?:有业务|运营|开展业务|有服务|销售|服务|有客户|有市场|经营|营业|提供服务|业务覆盖)|(?:服务|覆盖|进入|面向|销往|经营|运营|业务|市场|客户|交付|地区|国家).{0,9}(?:市场|客户|地区)|(?:市场|国家|地区|业务覆盖|服务范围|运营区域|销售区域|目标市场)\\s*[:：]|(?:operat(?:e|es|ing|ions)|serv(?:e|es|ing)|sell|sales|clients?|customers?|markets?|business|active|offer services|available|presence|deliver|ship|trade|coverage)\\b.{0,28}(?:\\bin\\b|\\bto\\b|\\bacross\\b|\\bwithin\\b|:)|\\b(?:serve|serves|enter|target|cover|covers)\\s+)/i.test(s);\nconst splitLine=s=>s.split(/[\\n;；。！？]+|[.!?](?:\\s+|$)|(?:,|，|、|并且|且|同时|并|\\s+(?:and|but)\\s+)\\s*(?=(?:还?必须|排除|禁止|同时|不得|至少|需在|须在|在.{1,18}(?:经营|运营|开展业务|提供服务)|must\\b|exclude\\b|require\\b|operate\\b|serve\\b|be based\\b))/i).map(t=>t.trim()).filter(Boolean);\nfunction consume(input,explicit){\n const prepared=input.replace(/[,，、]\\s*(?=[^.,，。;；\\n]{0,15}(?:至少|不少于|必须|不得|不能|须在|\\bmust\\b|\\bat least\\b))/gi,'. ').replace(/\\b(must|shall)\\s+([^.!?;\\n]*?)\\s+and\\s+(?=(?:have|supply|employ|provide|publish|sell|offer|operate|serve|maintain|be|support|run|use|hold|cover|include)\\b)/gi,'$1 $2. Must ').replace(/(必须|需要|须)([^。；!?\\n]*?)(?:以及|且|并且|同时|并)(?=(?:提供|发布|拥有|支持|覆盖|服务|具备|有|销售|从事|在|是))/g,'$1$2。必须');\n for(const statement of splitLine(prepared)){\n  const found=boxes.filter(group=>group.some(v=>has(statement,v)));\n  const geo=isGeo(statement)||/\\bmust be (?:active )?in\\b|必须位于|要求位于/i.test(statement)||(/(?:在|服务|覆盖|地区|国家|市场|operate|operating|serving|market|based in|countries|coverage|customers in)/i.test(statement)&&found.length>0&&!/总部|注册地|headquarter|based in/i.test(statement));\n  const neg=/(?:排除|不能|禁止|不得|不可|不得|不接受|must not|exclude|cannot|mustn't|do not)/i.test(statement);\n  const hard=explicit||marker.test(statement);\n  if(!hard&&!geo)continue;\n  if(geo&&found.length&&(hard||/地区|国家|市场|运营|经营|开展业务|提供服务|operate|serve|coverage/i.test(statement))){\n   if(found.length>1&&/或者|或|任选|\\bor\\b/i.test(statement)){ambiguous=true;continue}\n   for(const group of found)marketRule(group,neg);\n   if(/(?:软件|平台|生产商|制造|厂商|电商|公司规模|员工|B2B|B2C|SaaS|platform|software|manufacturer|employees|vendor)/i.test(statement)&&hard)add(statement);\n  }else if(hard){\n   if(geo&&!found.length&&/(?:在.{1,25}(?:经营|运营|开展业务)|operate in|operate within)/i.test(statement)){ambiguous=true;continue}\n   if(/(?:\\band\\b|\\bwith\\b|以及|而且|并且|且需|同时需)/i.test(statement)&&!neg&&explicit&&/\\b(?:operate|sell|be |have |provide )|必须|要求|须/.test(statement)){ambiguous=true;continue}\n   add(statement);\n  }\n }\n}\nconsume(String(form.profile||''),false);\nconsume(must,true);\nfor(const s of region.split(/[,，、;\\n；]/).map(t=>t.trim()).filter(Boolean)){\n if(!/^[\\p{L}][\\p{L}\\p{M} .'-]{1,39}$/u.test(s)||/\\b(?:or|and)\\b|或者|以及|或|和|经营|必须|市场|运营/i.test(s)){ambiguous=true;continue}\n const aliases=boxes.find(a=>a.some(v=>v.toLowerCase()===s.toLowerCase()))||[s];\n marketRule(aliases);\n}\nif(ambiguous||rules.length>10||rules.some(r=>r.text.length>300)||rules.some(r=>r.kind==='market'&&rules.some(x=>x.kind==='market'&&x.aliases[0]===r.aliases[0]&&x.negative!==r.negative)))return fail('requirements');\nreturn [{json:{ok:true,rules,spreadsheetId,tabName,product,profile,language,limit:Math.max(1,Math.min(50,parseInt(cfg.limit)||10))}}];"
       },
       "position": [
-        440,
+        384,
         0
       ]
     },
@@ -112,7 +112,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        660,
+        576,
         0
       ],
       "parameters": {
@@ -144,8 +144,8 @@
       "name": "Read lead rows",
       "id": "2680ae8f-f978-58a1-8ae9-6be443cb3233",
       "position": [
-        880,
-        -110
+        864,
+        336
       ],
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
@@ -181,8 +181,8 @@
         "jsCode": "const ctx=$('Check settings').first(0,0).json;\nconst rows=$input.all().map(x=>x.json);\nconst message=(issue,more={})=>[{json:{ready:false,issue,...more}}];\nif(rows.some(r=>r.error))return message('read');\nif(!rows.length||rows.every(r=>!Object.keys(r).length))return message('empty');\nif(!rows.some(r=>Object.hasOwn(r,'website'))||!rows.some(r=>Object.hasOwn(r,'lead_id')))return message('headers');\nconst keys=new Set(),known=new Set(),picked=[];\nconst val=v=>String(v??'').trim();\nconst canonical=s=>s.toLowerCase().split('/')[2]?.replace(/^www\\./,'')||'';\nfunction normalize(s){\n if(!s||s.length>500||/[\\s\\\\?#<>\"\\x60]/.test(s))return '';\n const m=s.match(/^(?:https?:\\/\\/)?((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63})(\\/[A-Za-z0-9_.~%/-]*)?$/i);\n if(!m||m[1].length>253||/(?:^|\\.)(local|internal|localhost|test|invalid|example|lan|home|arpa|onion|nip\\.io|sslip\\.io|localdomain)$/i.test(m[1]))return '';\n return 'https://'+m[1].toLowerCase()+(m[2]||'/');\n}\nlet remaining=0,skipped=0;\nfor(const r of rows){\n const key=val(r.lead_id);\n if(!key&&!val(r.website))continue;\n if(!/^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$/.test(key)||keys.has(key.toLowerCase())||String(r.lead_id)!==key)return message('ids');\n keys.add(key.toLowerCase());\n if(!val(r.website))continue;\n const state=val(r.status).toLowerCase(),url=normalize(val(r.website));\n if(!['','pending','ready','retry'].includes(state)){\n  skipped++;\n  if(state==='done'&&url)known.add(canonical(url));\n }\n}\nfor(const r of rows){\n const website=val(r.website),state=val(r.status).toLowerCase();\n if(!website||!['','pending','ready','retry'].includes(state))continue;\n if(picked.length>=ctx.limit){remaining++;continue}\n const url=normalize(website),site=canonical(url);\n const duplicate=url&&known.has(site)&&state!=='retry';\n if(url)known.add(site);\n const status=!url?'Invalid':duplicate?'Duplicate':'Pending';\n const guard=JSON.stringify([\"lead_id\", \"website\", \"status\", \"company\", \"industry\", \"products\", \"customers\", \"business\", \"score\", \"priority\", \"reason\", \"evidence\", \"source_url\", \"potential_use_case\", \"sales_opportunity\", \"recommended_next_step\", \"gap\", \"breakdown\", \"issue\", \"checked_at\", \"run_id\"].map(k=>String(r[k]??'')));\n picked.push({json:{lead_id:val(r.lead_id),website,source_url:url,guard,rules:ctx.rules,language:ctx.language,product:ctx.product,profile:ctx.profile,ready:true,valid:status==='Pending',issue:!url?'invalid_url':duplicate?'duplicate_url':'',status}});\n}\nif(!picked.length)return message('empty',{skipped});\nfor(const item of picked)Object.assign(item.json,{skipped,remaining});\nreturn picked;"
       },
       "position": [
-        1100,
-        -110
+        1056,
+        336
       ]
     },
     {
@@ -191,8 +191,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1320,
-        -110
+        1248,
+        336
       ],
       "parameters": {
         "conditions": {
@@ -223,8 +223,8 @@
       "name": "One lead at a time",
       "id": "348224f4-1bf0-5c9f-94a4-b5410cee5f79",
       "position": [
-        1540,
-        -220
+        1440,
+        496
       ],
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
@@ -239,8 +239,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1760,
-        30
+        1728,
+        1024
       ],
       "parameters": {
         "conditions": {
@@ -273,8 +273,8 @@
       "type": "@nstdata-ai/n8n-nodes-nstdata.nstdataCrawl",
       "typeVersion": 1,
       "position": [
-        1980,
-        -55
+        2016,
+        752
       ],
       "parameters": {
         "authType": "nstdataCrawlApi",
@@ -299,8 +299,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2180,
-        -55
+        2208,
+        752
       ],
       "parameters": {
         "conditions": {
@@ -333,8 +333,8 @@
       "type": "@nstdata-ai/n8n-nodes-nstdata.nstdataCrawl",
       "typeVersion": 1,
       "position": [
-        2390,
-        -265
+        2400,
+        560
       ],
       "parameters": {
         "authType": "nstdataCrawlApi",
@@ -362,8 +362,8 @@
         "jsCode": "return [{json:$input.first().json}];"
       },
       "position": [
-        2600,
-        -55
+        2592,
+        752
       ]
     },
     {
@@ -375,8 +375,8 @@
         "jsCode": "// Discover only linked pages. Do not construct or request guessed paths.\nconst ctx=$('One lead at a time').first(1,-1).json,r=$input.first().json;\nconst start=ctx.source_url,origin=start.split('/')[2],base=origin.replace(/^www\\./,'');\nconst hosts=new Set([origin,base,'www.'+base,'about.'+base,'products.'+base]);\nconst key=s=>s.toLowerCase().replace(/^https?:\\/\\/(www\\.)?/,'').replace(/\\/+$/,'');\nconst candidates=new Map();\nfunction add(value){\n let s=String(typeof value==='string'?value:(value?.href||value?.url||'')).trim().split(/[?#]/)[0];\n if(!s||s.startsWith('//')||s.length>500)return;\n if(s.startsWith('/'))s='https://'+origin+s;\n const match=s.match(/^https?:\\/\\/([a-z0-9.-]+)(\\/[a-z0-9_~/-]*)?$/i);\n if(!match||!hosts.has(match[1].toLowerCase()))return;\n const path=match[2]||'/',url='https://'+match[1].toLowerCase()+path;\n const canonical=key(url);\n if(candidates.has(canonical)||canonical===key(start)||/\\/(?:login|logout|cart|jobs?|careers?|press|register|checkout|accounts?|support|privacy|contact|blog|news|legal|terms|download|sign-?up|unsubscribe|events?|docs|stories|help)(\\/|$)/i.test(path))return;\n const p=path.toLowerCase().replace(/^\\/[a-z]{2}(-[a-z]{2})?\\//,'/').replace(/\\/+$/,'');\n const depth=p.split('/').filter(Boolean).length;\n if(depth>3)return;\n let rank=0,kind='offer';\n if(/^\\/(about(-us)?|company|our-company|who-we-are|our-story|about-company|ueber-uns|a-propos|nosotros|unternehmen)$/.test(p)){kind='about';rank=100}\n else if(!p&&match[1].toLowerCase()==='about.'+base){kind='about';rank=92}\n else if(/^\\/(products?|services?|features|solutions?|what-we-do|platform|produits|produkte|productos|servicios)$/.test(p))rank=100;\n else if(/\\/(how-it-works|how-we-(make|work)|our-process|operations|manufacturing|technology)/.test(p))rank=94;\n else if(/^\\/(products?|services?|features|solutions?|platform)\\/[\\w-]+$/.test(p))rank=85-Math.min(15,p.split('/').pop().length/2);\n else if(/^\\/(rewards|loyalty|membership|integrations|ordering|[\\w-]+-ordering|catalog|menu|flavo[u]?rs|capabilities|use-cases|industries|pricing|enterprise|customers|partners|delivery|distribution|business)$/.test(p))rank=/rewards|loyalty|membership|ordering|integrations|capabilities/.test(p)?74:/customers|partners|pricing|enterprise|industries/.test(p)?53:67;\n else if(/^\\/(about(-us)?|company)\\/(team|overview|our-business|our-story|our-history|company|our-company|how-we-work)$/.test(p)){kind='about';rank=75}\n if(rank&&kind==='offer'&&depth>1){\n  const words=String(r.title||'').toLowerCase().split(/[^a-z0-9]+/);\n  const last=p.split('/').pop().split('-').filter(w=>w.length>2&&words.includes(w));\n  if(last.length)rank+=4;\n }\n if(rank)candidates.set(canonical,{url,kind,rank});\n}\nif(!r.error&&!r.timedOut&&r.status==='completed'&&Number(r.metadata?.statusCode||200)<400){\n for(const u of (Array.isArray(r.links)?r.links:[]).slice(0,700))add(u);\n for(const m of String(r.markdown||'').matchAll(/\\]\\((https?:\\/\\/[^)\\s]+|\\/[^)\\s]+)\\)/gi))add(m[1]);\n}\nconst ranked=[...candidates.values()].sort((a,b)=>b.rank-a.rank||a.url.length-b.url.length);\nconst choose=kind=>ranked.find(x=>x.kind===kind);\nconst selected=[choose('about'),choose('offer')].filter(Boolean);\nfor(const item of ranked)if(selected.length<2&&!selected.includes(item))selected.push(item);\nreturn [{json:{selected:selected.map(({url,kind})=>({url,kind})),expand:selected.length>0}}];"
       },
       "position": [
-        2820,
-        -55
+        2832,
+        752
       ]
     },
     {
@@ -385,8 +385,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3040,
-        -55
+        3024,
+        752
       ],
       "parameters": {
         "conditions": {
@@ -419,8 +419,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3260,
-        -195
+        3216,
+        560
       ],
       "parameters": {
         "jsCode": "return $input.first().json.selected.map(json=>({json}));"
@@ -432,8 +432,8 @@
       "type": "@nstdata-ai/n8n-nodes-nstdata.nstdataCrawl",
       "typeVersion": 1,
       "position": [
-        3480,
-        -195
+        3408,
+        560
       ],
       "parameters": {
         "authType": "nstdataCrawlApi",
@@ -456,8 +456,8 @@
         "jsCode": "// Discard navigation, repeated footers, CTAs and obvious access/error pages.\nfunction cleanPage(a,url,kind){\n const http=Number(a.metadata?.statusCode??a.metadata?.httpStatus??0);\n const title=String(a.title||'').replace(/\\s+/g,' ').trim().slice(0,220);\n const md=String(a.markdown||'');\n let reason='';\n if(a.error)reason='crawl';\n else if(a.knowledgeStatus==='pending'||a.timedOut)reason='waiting';\n else if(http>=400||a.knowledgeStatus==='httpError')reason='http';\n else if(a.truncated||a.knowledgeStatus==='partial')reason='partial';\n else if(!(a.knowledgeStatus==='ready'||(!a.knowledgeStatus&&a.status==='completed')))reason='crawl';\n const raw=md.replace(/!\\[[^\\]]*\\]\\([^)]*\\)/g,' ').replace(/\\[([^\\]]+)\\]\\([^)]*\\)/g,'$1').replace(/https?:\\/\\/[^\\s)]+/g,' ').replace(/[#*_~\\x60]+/g,' ');\n const seen=new Set(),lines=[];\n for (const v of raw.split(/\\r?\\n/)){\n  const line=v.trim().replace(/\\s+/g,' ').replace(/^[\\s|>•+-]+/,'');\n  if(!line||seen.has(line)||/^(?:skip to|sign (?:up|in)|accept (?:all|cookies)|manage cookies|privacy (?:notice|policy)|terms of (?:service|use)|copyright |©|cookie (?:notice|policy)|all rights reserved)/i.test(line))continue;\n  if(line.length<20&&!/[\\u3400-\\u9fff]/.test(line))continue;\n  seen.add(line);lines.push(line);\n }\n let body=lines.join('\\n');\n if(/just a moment|access denied|verify (?:that )?you are human|captcha|security verification|request blocked|checking your browser|attention required|are you a robot|enable javascript and cookies to continue/i.test(title+' '+body.slice(0,350)))reason=reason||'blocked';\n if(body.length<220||/^(example domain|page not found|404\\b)/i.test(title))reason=reason||'short';\n const description=String(a.metadata?.description||'').replace(/\\s+/g,' ').slice(0,400);\n return {url,kind,title,reason,body:reason?'':[title,description,body].filter(Boolean).join('\\n'),chars:body.length};\n}\nconst ctx=$('One lead at a time').first(1,-1).json;\nconst first=$('Use entry response').first(0,-1).json;\nconst chosen=$('Choose company and product pages').first(0,-1).json.selected;\nconst extra=chosen.length?$input.all().map(row=>row.json):[];\nconst data=[cleanPage(first,ctx.source_url,'entry')];\nfor(const target of chosen){\n const page=extra.find(e=>e.url===target.url);\n data.push(cleanPage(page||{error:true},target.url,target.kind));\n}\nconst pages=[],passages=[],known=new Set();\nfor (const part of data){\n const {url,kind,title,reason,body,chars}=part;\n const rec={url,kind,title,chars,reason,used:0};\n pages.push(rec);\n if(reason)continue;\n // Keep a separate character allowance for each page so a long homepage cannot crowd out other sources.\n let room=kind==='entry'?6500:kind==='about'?3900:9800;\n const before=passages.length;\n const seen=[];\n // Preserve whole lines at the end as well as the opening when a page exceeds its allowance.\n let lines=body.split(/\\n+/);\n if(body.length>room&&lines.length>5){\n  let head=0,tail=lines.length,lead=0,end=0;\n  while(head<tail&&lead<room*0.54)lead+=lines[head++].length;\n  while(tail>head&&end<room*0.30)end+=lines[--tail].length;\n  lines=[...lines.slice(0,head),...lines.slice(tail),...lines.slice(head,tail)];\n }\n for(let line of lines){\n  line=line.trim();\n  const key=line.toLowerCase().replace(/[^\\p{L}\\p{N}]/gu,'');\n  if(key.length<5||known.has(key))continue;\n  known.add(key);\n  seen.push(key);\n  while(line&&room>=24){\n   let cut=Math.min(300,line.length,room);\n   if(cut<line.length){\n    const text=line.slice(0,cut);\n    const pos=Math.max(...['. ','? ','! ','。'].map(c=>text.lastIndexOf(c)));\n    cut=pos>=86?pos+1:Math.max(text.lastIndexOf(' '),0)||cut;\n    if(cut<45)cut=text.length;\n   }\n   const text=line.slice(0,cut).trim();\n   if(text.length>=5){\n    passages.push({id:passages.length+1,source:pages.length,text});\n    room-=text.length;\n    rec.used+=text.length;\n   }\n   line=line.slice(cut).trim();\n  }\n  if(room<24)break;\n }\n if(rec.used<110){\n  rec.reason='duplicate';rec.used=0;passages.splice(before);\n  for(const k of seen)known.delete(k);\n }\n}\n// Direct operating evidence only. An unrelated mention, office, hiring post, article or a global slogan cannot qualify a market.\nfunction marketTest(rule){\n const hits={yes:[],no:[]};\n const escape=s=>s.replace(/[.*+?^$\\x7b\\x7d()|[\\]\\\\]/g,'\\\\$&');\n const target='(?:'+rule.aliases.map(v=>/[\\u3400-\\u9fff]/u.test(v)?escape(v):'\\\\b'+escape(v)+'\\\\b').join('|')+')';\n const near='(?:in|across|to|throughout|within|for)?\\\\s*(?:the\\\\s+)?';\n const brandName=ctx.source_url.split('/')[2].replace(/^www\\./,'').split('.')[0];\n const subject='(?:we|our company|our business|'+escape(brandName)+')';\n const yes=new RegExp('\\\\b'+subject+'\\\\s+(?:(?:currently|also|actively|now|exclusively|only)\\\\s+)?(?:work|operat(?:e|es|ing)|serv(?:e|es|ing)|sell(?:s)?|ship(?:s)?|do(?:es)? business|offer(?:s)? services|provide(?:s)? services|deliver(?:s)?)(?:\\\\s+(?:businesses|clients|customers|companies|retailers|our products|our services|services|products|online|only|exclusively|directly|consumers|commercially)){0,4}\\\\s+'+near+'(?:[A-Za-zÀ-ž -]{2,28}(?:, | and | & )){0,3}'+target+'|(?:我们|本公司|业务|服务|产品|目前)?(?:已|仅|只|正在)?(?:在|面向)'+target+'(?:市场|的客户|当地|地区)?(?:开展业务|经营|运营|营业|销售|提供服务|提供产品|设有业务|有业务)|(?:业务覆盖|服务覆盖|服务于|仅服务|只服务|销售至|销往|市场包括)'+target,'i');\n const no=new RegExp('(?:\\\\b(?:do(?:es)? not|don.t|doesn.t|never|no longer|cannot|can.t|not (?:currently|yet)|not available|not operating|unavailable|unable to|no service|except|excluding)\\\\b.{0,55}|(?:尚未|没有|未在|不在|无法|并未|不向|不服务|暂不|未进入|不覆盖).{0,16})'+target+'|'+target+'.{0,12}(?:不在服务|不提供|不可用|除外|is excluded|is not served)','i');\n const location=new RegExp(target,'i');\n const limited=/\\b(?:we|our company|our business)\\s+(?:(?:only|exclusively)\\s+)?(?:work|operate|operates|ship|serve|sell|do business)(?:\\s+(?:only|exclusively))?\\s+(?:in|to|within)\\s+(?:[a-zÀ-ž-]+(?:\\s+[a-zÀ-ž-]+){0,3})(?:\\s+only)?[.!]?$/i;\n for(const p of passages){\n  for(const raw of p.text.split(/(?<=[。！!？?])|(?<=\\.)\\s+/)){\n   const s=raw.trim();\n   if(s.length<6||s.length>300||/[?？]$/.test(s)||/\\b(?:article|blog|research|report about|webinar|testimonial|case study|headquartered|hiring|plans? to|looking to|hope to|aim to|will|wish to|might|would|next year|soon|could|previously|our partners|our customers operate|our clients|third party|our suppliers|our distributors|partners operate|testimonial|said that|if we|could we|clients operate|used to)\\b|文章|计划|招聘|新闻|研究|即将|拟在|曾经|客户在|客户覆盖|我们的合作伙伴|我们的客户|我们的供应商|我们的经销商/i.test(s))continue;\n   const hit=location.test(s);\n   if(hit&&no.test(s)){hits.no.push({p,q:s});continue}\n   if(hit&&yes.test(s)&&!/\\b(?:not|never|except|excluding|no|prohibited|restricted|unavailable)\\b|不|非|除外|尚未/i.test(s)){hits.yes.push({p,q:s});continue}\n   if(!hit&&((limited.test(s)&&/\\b(?:only|exclusively)\\b/i.test(s)&&!/\\band\\b|,|global|international|worldwide|multiple|various|other countries|selected|several|outside|europe|asia|north america/i.test(s)&&/\\b(?:Canada|Spain|Germany|France|Italy|Brazil|United States|United Kingdom|Australia|Singapore|India|Japan|Mexico|China|Portugal)\\b/i.test(s))||/(?:仅|只)(?:限于|在|面向|服务于?)(?:加拿大|西班牙|德国|法国|意大利|美国|英国|中国|新加坡|日本|印度|巴西|澳大利亚)(?:市场|客户|地区)?(?:运营|经营|开展业务|营业|提供服务)?[。！]?$/.test(s))&&/^(?:Spain|Canada|Germany|France|Italy|Brazil|United States|United Kingdom|Australia|Singapore|India|Japan|Mexico|China|Portugal)$/.test(rule.aliases[0]))hits.no.push({p,q:s});\n  }\n }\n const pos=hits.yes.length>0,neg=hits.no.length>0;\n const valid=pos!==neg,hit=valid?(pos?hits.yes[0]:hits.no[0]):null;\n return {...rule,state:valid?(pos!==rule.negative?'met':'conflict'):'unverified',proof:hit?.q||'',passage:hit?.p.id||null,source:hit?.p.source||null};\n}\nconst markets=(ctx.rules||[]).filter(x=>x.kind==='market').map(marketTest);\n// Select a small, diverse set of sentences. Page counts alone never affect scoring.\nconst terms=s=>new Set((s.normalize('NFKC').toLowerCase().match(/[a-z0-9]{3,}|[\\u3400-\\u9fff]{2,}/g)||[]).flatMap(x=>{\n if(/[\\u3400-\\u9fff]/.test(x))return Array.from({length:x.length-1},(_,i)=>x.slice(i,i+2));\n return [x.replace(/(?:ing|ed|es|s)$/,'')];\n}).filter(x=>!('and that your with for from our who company their team product serv software the thi are use through help before into they build customers provider'.split(' ').includes(x))));\nconst brand=ctx.source_url.split('/')[2].replace(/^www\\./,'').split('.')[0].toLowerCase().replace(/[^a-z0-9]/g,'');\nconst query=terms(ctx.rules.map(r=>r.text).join(\" \")+\" \"+ctx.product+' '+ctx.profile);\nconst seenSnippet=new Set();\nconst rows=passages.map((p,i)=>{\n const v=p.text;\n const t=terms(v);\n let rank=0; if(brand.length>=4 && v.toLowerCase().replace(/[^a-z0-9]/g,'').includes(brand))rank+=6;\n for(const word of t)if(query.has(word))rank+=5;\n if(/\\b(daily|weekly|monthly|quarterly|annually|every (?:day|week|month)|per (?:day|week|month)|real.time|ongoing|continuous(?:ly)?|each (?:release|order)|24\\/7)\\b|每日|每周|每月|定期|实时/i.test(v))rank+=5;\n if(/\\b(operations?|workflows?|process(?:es)?|programs?|strateg(?:y|ies)|platforms?|services?|teams?|leaders?|director|manager|assurance|compliance|customers?|members?|ships?|supply|shipped|partners?|distribut\\w+|automat\\w+|track\\w+|reporting|integrat\\w+|quality|production|ordering|shipping|delivery|accuracy|support)\\b|团队|服务|产品|流程|业务|需要|负责/i.test(v))rank+=2.5;\n if(/\\b(we (?:build|provide|offer|operate|deliver|are|help)|our (?:mission|products?|services?|customers?|team)|designed for|is a[n]? )\\b/i.test(v))rank+=3;\n // Prefer observable operations and responsibilities over undated marketing slogans.\n if(/\\b(?:responsible for|quality assurance|supply chain|shipp(?:ing|ed)|warehouse|distribut(?:ion|ed)|quality control|procurement|data operations|in[- ]house|accuracy|production run|account manager|client services|order fulfillment|every shipment)\\b|品控|交接|仓储|生产流程|供应链|数据质量|采购|交付周期/i.test(v))rank+=6;\n if(/\\b(?:we (?:use|chose|switched|started using)|as a customer|customer story|our experience with|testimonial)\\b/i.test(v))rank-=6;\n if(v.length>=65)rank+=1.5;\n if(v.length<38)rank-=3;\n if(/privacy|click here|learn more|read more|©|copyright|no purchase necessary|void where|restrictions apply|terms (?:of|and)|skip to|sweepstake|follow us|cookie policy|all rights reserved|book a demo|^\\W*sign (in|up)/i.test(v))rank-=14;\n if(v.length>80&&v===v.toUpperCase())rank-=9;\n if(/^[\\W\\d]*19\\d\\d\\b|(?:in|since) (?:19\\d\\d|200\\d)\\b/i.test(v))rank-=1;\n return {p,i,t,rank:Math.min(30,rank)};\n});\nconst selected=[],sizes=pages.map(()=>0),limit=2200;\nlet used=0;\nfunction keep(row){\n const {p}=row;\n if(used+p.text.length>limit||seenSnippet.has(row.i))return false;\n selected.push(row);seenSnippet.add(row.i);used+=p.text.length;sizes[p.source-1]+=p.text.length;return true;\n}\nfor(const g of markets){\n const row=rows.find(x=>x.p.id===g.passage);\n if(row)keep(row);\n}\nfor(let j=0;j<pages.length;j++){\n const pool=rows.filter(x=>x.p.source===j+1);\n if(!pool.length)continue;\n // Preserve identity and the site's own short description.\n keep(pool[0]);\n if(j===0&&pool[1])keep(pool[1]);\n const quota=pages[j].kind==='entry'?750:pages[j].kind==='about'?430:760;\n for(const row of [...pool].sort((x,y)=>y.rank-x.rank||x.i-y.i)){\n  if(sizes[j]>=quota)break;\n  if(row.rank>=0)keep(row);\n }\n}\nfor(const row of [...rows].sort((x,y)=>y.rank-x.rank||x.i-y.i)){\n if(row.rank<0||selected.length>=20)break;\n keep(row);\n}\nconst chosenRows=selected.sort((x,y)=>x.i-y.i).map(x=>x.p);\npages.forEach((p,i)=>{p.used=sizes[i]});\nconst analyze=chosenRows.length>0&&used>=200;\nconst issue=analyze?'':pages[0].reason||'insufficient';\nreturn [{json:{...ctx,markets,pages,passages:chosenRows,status:analyze?'Ready':issue==='waiting'?'Waiting':'Review',issue,analyze}}];"
       },
       "position": [
-        3700,
-        -55
+        3600,
+        752
       ]
     },
     {
@@ -466,8 +466,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3920,
-        -55
+        3792,
+        912
       ],
       "parameters": {
         "conditions": {
@@ -503,8 +503,8 @@
         "jsCode": "return [{json:$input.first().json}];"
       },
       "position": [
-        4140,
-        -200
+        4064,
+        752
       ]
     },
     {
@@ -513,8 +513,8 @@
       "type": "@n8n/n8n-nodes-langchain.openAi",
       "typeVersion": 1.8,
       "position": [
-        4360,
-        -200
+        4272,
+        752
       ],
       "parameters": {
         "resource": "text",
@@ -551,8 +551,8 @@
         "jsCode": "// Calculate fit from bounded labels, never from a model-supplied number.\nconst src=$('Prepare this request').first(0,-1).json;\nconst context={language:src.language,source_url:src.source_url,product:src.product,profile:src.profile,pages:src.pages};\nconst review=issue=>[{json:{...context,status:'Review',score:null,issue,summary:issue==='clause'?'Incomplete or duplicate rule IDs. Verify all requirements.':'',needsRetry:['reference','clause'].includes(issue)&&!src.retry}}];\nconst result=$input.first().json,choice=result.choices?.[0]||result;\nif(result.error&&/payment required|insufficient[_ ](?:balance|quota|credits)|\\b402\\b/i.test(String(result.error?.message||result.error)))return review('billing');\nif(result.error&&/200 - undefined|timeout|timed out|socket|temporarily|network|reset|closed unexpectedly|bad gateway|502|503|504/i.test(String(result.error?.message||result.error)))return [{json:{...review('model')[0].json,needsRetry:!src.retry}}];\nif(result.error||choice.finish_reason&&choice.finish_reason!=='stop')return review('model');\nlet a=choice.message?.content;\ntry{if(typeof a==='string')a=JSON.parse(a.trim().replace(/^\\x60{3}(?:json)?\\s*|\\s*\\x60{3}$/gi,''));}catch{return review('model');}\nif(!a||typeof a!=='object')return review('model');\nconst txt=(v,n=330)=>typeof v==='string'&&!/^(null|undefined|n\\/a|unknown)$/i.test(v.trim())?v.trim().replace(/\\s+/g,' ').slice(0,n):'';\nconst norm=s=>s.normalize('NFKC').toLowerCase().replace(/&/g,'and').replace(/[^\\p{L}\\p{N}]/gu,'');\nconst fields={};\nfor(const k of ['company','business','gap','use','pilot','question'])fields[k]=txt(a[k],k==='company'?90:330);\nif(Object.values(fields).some(x=>/\\[\\s*(?:E|P)?\\d+|(?:引文|段落|passage|source|citation)\\s*#?\\d+|[（(]\\d+[）)]|https?:\\/\\//iu.test(x)))return review('reference');\nconst name=norm(fields.company);\nif(name.length<2||!src.passages.some(p=>norm(p.text).includes(name))||!fields.business)return review('identity');\nconst rubric={\n segment:{direct:30,partial:22,adjacent:12,outside:0,unknown:0},\n application:{direct:35,supported:26,plausible:17,remote:7,unrelated:0,unknown:0},\n frequency:{recurring:14,periodic:9,occasional:4,unknown:0},\n buyer:{explicit:11,functional:7,inferred:3,unknown:0},\n driver:{explicit:10,complexity:6,unknown:0}\n};\n// The model supplies a short excerpt only. Assign a public label locally after identifying one source page.\nconst zh=src.language==='zh',t=(cn,en)=>zh?cn:en;\nconst labels={\n segment:{direct:['符合核心客群','Core segment matches'],partial:['部分目标特征未明','Some profile conditions remain open'],adjacent:['与目标客群相邻','Adjacent customer segment'],outside:['与目标客群不符','Outside the target segment']},\n application:{direct:['明确涉及产品支持的任务','The relevant task is documented'],supported:['可确认相关业务环节，具体做法待核','A related operation is visible. The exact task needs confirmation'],plausible:['根据行业推测用途','Use is inferred from the business'],remote:['用途关联较弱','Weak operational link'],unrelated:['与产品支持的作业不符','Different operational context']},\n frequency:{recurring:['持续进行','Ongoing activity'],periodic:['按固定周期开展','Scheduled activity'],occasional:['可确认单次或偶发事件','An isolated event is visible']},\n buyer:{explicit:['有明确负责团队','A responsible team is named'],functional:['有相关职能，负责人待核实','A relevant function is visible, ownership needs checking'],inferred:['仅从业务推测可能的角色','A role is inferred from the activity']},\n driver:{explicit:['有具体指标或业务要求','Specific target or requirement'],complexity:['涉及多环节或多来源协作','Handoffs or multiple inputs are visible']}\n};\nconst readings={\n frequency:['未确认相关作业频率','No verified cadence for this activity'],\n buyer:['负责团队不明','No confirmed owner'],\n driver:['未见可核实的额外业务要求','No further operating constraint verified']\n};\nconst citations=[],factors=[];\nfunction matchQuote(n){\n if(!Number.isInteger(n)||n<1||n>src.passages.length)return null;\n const p=src.passages[n-1];\n const page=src.pages[p.source-1];\n if(!page?.used||!p.text||!page.url||p.text.trim().length<5)return null;\n let ref=citations.find(v=>v.passage===p.id);\n if(!ref){\n  const loc={passage:p.id,quote:p.text,text:p.text};\n  ref={id:'E'+String(citations.length+1).padStart(2,'0'),source:p.source,url:page.url,...loc,locations:[loc]};\n  citations.push(ref);\n }\n return ref.id;\n}\n// Keep the prospect's own products and customers distinct from the seller's profile.\nconst missing=[],details={};\nconst unreported=zh?'未披露':'Not disclosed';\nfor(const name of ['industry','products','customers']){\n const pair=a[name];\n let text=Array.isArray(pair)&&pair.length===2?txt(pair[0],185):'';\n if(!text||/^(unknown|unavailable|not disclosed|未披露|未知)$/iu.test(text)||/https?:\\/\\/|[\\[\\]<>]|\\bpassage\\s*#?\\d+/iu.test(text)){\n  fields[name]=unreported;missing.push(name);continue;\n }\n const id=matchQuote(pair[1]);\n if(!id){fields[name]=unreported;missing.push(name);continue}\n fields[name]=text;details[name]=id;\n}\nfields.factSources=details;\nfields.incomplete=missing;\nlet raw=0;\nfor(const [key,levels] of Object.entries(rubric)){\n const row=a[key];\n if(!Array.isArray(row)||row.length!==2||!Object.hasOwn(levels,row[0])||typeof row[0]!=='string')return review('reference');\n const [level,phrase]=row;\n if(level==='unknown'&&(key==='segment'||key==='application'))return review('insufficient');\n if(level==='unknown'&&phrase!==0)return review('reference');\n const id=level==='unknown'?null:matchQuote(phrase);\n if(level!=='unknown'&&!id)return review('reference');\n if(key==='driver'&&['unrelated','remote'].includes(a.application[0])&&level!=='unknown')return review('reference');\n let points=levels[level];\n let why=t(...(level==='unknown'?readings[key]:labels[key][level]));\n // A promotional claim is insufficient proof of an operational target.\n let checked=level;\n if(key==='driver'&&level==='explicit'){\n  const text=citations.find(v=>v.id===id).quote;\n  const hasGoal=/\\b(?:target|goal|aim|require[ds]?|mandat\\w*|must|priorit\\w+|objective|commit\\w*|struggl\\w+|bottleneck\\w*|constraint\\w*|challenge\\w*|delay\\w*|shortage\\w*|seeking|we need|deadline\\w*|threshold\\w*|minimum|maximum|SLA)\\b|目标|要求|必须|延迟|瓶颈|难点|限期|不超过|至少|约束|短缺|急需|需要解决/iu.test(text);\n  if(!hasGoal){\n   points=0;checked='unknown';\n   why=t('这段话没有明确说明业务目标或限制，此项不加分。','No clear operating target or constraint in the quote. No points added.');\n  }\n }\n factors.push({key,level:checked,points,max:Math.max(...Object.values(levels)),id,why,...(checked!==level?{unverifiedLevel:level}:{})});\n raw+=points;\n}\nconst constraints=[];\nconst expected=src.rules.filter(x=>x.kind==='rule');\nif(!Array.isArray(a.checks)||a.checks.length!==expected.length)return review('clause');\nconst byId=new Map();\nfor(const tuple of a.checks){\n if(!Array.isArray(tuple)||tuple.length!==3)return review('clause');\n const [k,state,n]=tuple;\n if(!expected.some(r=>r.id===k)||byId.has(k)||!['met','conflict','unverified'].includes(state))return review('clause');\n const id=state==='unverified'?null:matchQuote(n);\n if(state==='unverified'?n!==0:!id)return review('reference');\n byId.set(k,{state,id});\n}\nfor(const rule of src.rules){\n let result=byId.get(rule.id);\n if(rule.kind==='market'){\n  const g=src.markets.find(m=>m.id===rule.id);\n  if(!g)return review('clause');\n  const n=src.passages.findIndex(p=>p.id===g.passage&&p.source===g.source&&p.text.includes(g.proof))+1;\n  const id=n?matchQuote(n):null;\n  result={state:id?g.state:'unverified',id};\n }\n if(!result)return review('clause');\n constraints.push({key:rule.id,clause:rule.text,kind:rule.kind,...result});\n}\nconst conflict=constraints.find(r=>r.state==='conflict'),open=constraints.filter(r=>r.state==='unverified');\nconst c=conflict||open[0]||constraints[0]||{state:'none',clause:'',id:null};\nconst segment=a.segment[0],application=a.application[0];\nconst common={...context,...fields,raw,penalty:0,factors,evidence:citations,constraints,constraint:c,needsRetry:false};\nif(open.length&&!conflict){\n const missing=open.map(x=>x.key+' '+x.clause).join(' · ');\n const next=t('待确认硬性条件','Verify before outreach')+' — '+missing;\n return [{json:{...common,status:'Review',score:null,priority:'',issue:'unverified: '+open.map(x=>x.key).join(', '),summary:next,action:'qualify',gap:missing,potential_use_case:'',sales_opportunity:t('暂停推介，官网证据不足。','Hold outreach until verified.'),recommended_next_step:next}}];\n}\nlet ceiling=100,limit='';\nif(conflict){ceiling=0;limit='conflict'}\nelse if(segment==='outside'||application==='unrelated'){ceiling=39;limit='outside'}\nelse if(application==='remote'){ceiling=49;limit='remote'}\nelse if(segment!=='direct'||application!=='direct'){ceiling=79;limit='partial'}\nconst score=Math.min(raw,ceiling),priority=score>=80?'High':score>=50?'Medium':'Low';\nreturn [{json:{...common,status:'Done',score,priority,ceiling,limit}}];"
       },
       "position": [
-        4580,
-        -200
+        4592,
+        752
       ]
     },
     {
@@ -561,8 +561,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        4800,
-        -200
+        4816,
+        752
       ],
       "parameters": {
         "conditions": {
@@ -598,8 +598,8 @@
         "jsCode": "return [{json:{...$('Combine and number evidence').first(0,-1).json,retry:true}}];"
       },
       "position": [
-        4360,
-        -430
+        4592,
+        560
       ]
     },
     {
@@ -611,8 +611,8 @@
         "jsCode": "const r=$input.first().json;\nif(r.status!=='Done')return [{json:r}];\nconst zh=r.language==='zh',t=(cn,en)=>zh?cn:en;\nconst {use,pilot,question,...o}=r;\nconst review=()=>[{json:{status:'Review',score:null,issue:'advice',language:r.language,source_url:r.source_url,pages:r.pages}}];\nconst useLevel=r.factors[1].level,missing=r.constraint.state==='unverified';\no.summary=r.factors[0].why+t('。','. ')+r.factors[1].why+t('。','.');\nconst excluded=r.constraint.state==='conflict';\nif(excluded || useLevel==='unrelated' || r.factors[0].level==='outside'){\n o.action=excluded?'exclude':'monitor';\n o.potential_use_case=excluded?t('当前画像明确排除了此类公司。','An explicit profile exclusion applies.'):useLevel==='unrelated'?t('现有业务资料不支持本产品的具体用途。','The described operations do not support a current use case.'):t('企业不在目标客群内。','The company falls outside the target segment.');\n o.sales_opportunity=excluded?t('排除依据来自画像条件「','The conflicting criterion is “')+r.constraint.clause+t('」。','”.'):t('暂缓跟进。','Hold outreach. ')+r.gap;\n o.recommended_next_step=excluded?t('移出本轮名单。仅当排除条件变更或官网有相反证据时复核。','Exclude from this list. Reopen only if the criterion changes or contrary evidence appears.'):t('先核实业务范围。确认对方实际开展产品所支持的作业且符合目标画像后再评估。','Check the business scope first. Revisit only after confirming both the relevant operation and the target segment.');\n}else if(r.priority==='Low'&&!missing){\n o.action='monitor';\n o.potential_use_case=use||r.factors[1].why;\n o.sales_opportunity=t('暂缓推介。','Defer a pitch. ')+r.gap;\n o.recommended_next_step=question&&/[?？]$/.test(question)?t('若有合适的沟通机会，先核实。','If a conversation arises, clarify the need first. ')+question:t('出现明确的相关流程后再评估。','Revisit if a relevant workflow becomes visible.');\n}else{\n if(!question||!/[?？]$/.test(question)||!use||!pilot||!r.gap)return review();\n o.potential_use_case=use;\n o.sales_opportunity=pilot;\n o.recommended_next_step=question;\n o.action=missing?'qualify':r.priority==='High'?'discover':'explore';\n if(missing)o.recommended_next_step=t('先核实门槛，再决定是否试用。','Check eligibility before proposing a trial. ')+question;\n}\nreturn [{json:o}];"
       },
       "position": [
-        5020,
-        -60
+        5040,
+        752
       ]
     },
     {
@@ -624,16 +624,16 @@
         "jsCode": "const item=$('One lead at a time').first(1,-1).json;\nconst r=$input.first().json;\nif(r.source_url!==item.source_url)throw Error('Lead context changed. The batch has been stopped before writing.');\nconst out=Object.fromEntries([\"status\", \"company\", \"industry\", \"products\", \"customers\", \"business\", \"score\", \"priority\", \"reason\", \"evidence\", \"source_url\", \"potential_use_case\", \"sales_opportunity\", \"recommended_next_step\", \"gap\", \"breakdown\", \"issue\", \"checked_at\", \"run_id\"].map(k=>[k,'']));\nconst ok=r.status==='Done'&&Number.isInteger(r.score);\nconst zh=item.language==='zh',v=(cn,en)=>zh?cn:en;\nObject.assign(out,{status:ok?'Done':['Invalid','Duplicate','Waiting'].includes(r.status)?r.status:'Review',source_url:item.source_url,issue:r.issue||'',checked_at:new Date().toISOString(),run_id:'N8N-'+$execution.id});\nif(ok || (r.status===\"Review\"&&r.constraints)){\n const lines=[],labels={industry:'industry',products:'products',customers:'customers',segment:'profile',application:'use',frequency:'frequency',buyer:'buyer',driver:'driver'};\n for(const e of r.evidence){\n  const uses=Object.keys(r.factSources).filter(k=>r.factSources[k]===e.id).concat(r.factors.filter(f=>f.id===e.id).map(f=>f.key));\n  for(const check of r.constraints)if(check.id===e.id)uses.push(check.key);\n  lines.push('['+e.id+'] '+uses.map(k=>labels[k]||k).join(', ')+' | '+e.quote+' | '+e.url);\n }\n const factors=r.factors.map(f=>f.key+' '+f.points+'/'+f.max+(f.id?' ['+f.id+']':'')).join(' · ');\n const constraint=r.constraints.map(c=>c.key+' '+c.clause+' ('+c.state+')'+(c.id?' ['+c.id+']':'')).join(' · ');\n for(const k of ['company','industry','products','customers','business','priority','potential_use_case','sales_opportunity','recommended_next_step','gap'])out[k]=r[k]||'';\n out.score=ok?r.score:\"\";\n out.reason=[r.summary,constraint,r.action==='exclude'?v('本轮排除','Excluded'):r.action==='qualify'?v('先确认硬性条件','Confirm the requirement first'):''].filter(Boolean).join(' · ');\n out.evidence=lines.join('\\n');\n out.breakdown=ok?factors+' | cap '+r.ceiling:v('等待核实，暂不评分','No score until verified');\n if(ok&&r.incomplete.length)out.issue='unverified: '+r.incomplete.join(', ');\n}\nif(!ok&&!out.reason&&r.issue==='clause')out.reason=v('硬性条件返回不完整或编号异常，未评分。','Check all required condition IDs before scoring.');\nfor(const [k,t] of Object.entries(out)){\n if(typeof t==='string')out[k]=t.replace(/[\\u0000-\\u0008\\u000B-\\u001F]/g,' ').slice(0,18000);\n}\nreturn [{json:{lead_id:item.lead_id,guard:item.guard,...out}}];"
       },
       "position": [
-        5240,
-        85
+        5312,
+        1024
       ]
     },
     {
       "name": "Refresh before write",
       "id": "8d3469b2-520e-50fa-8610-046e31a063a0",
       "position": [
-        1760,
-        -690
+        1728,
+        -448
       ],
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
@@ -669,8 +669,8 @@
         "jsCode": "// Re-read before writing. Halt the whole batch on a moved key, user edit or stale row.\nconst pending=$('One lead at a time').all(0,-1).map(t=>t.json);\nconst rows=$input.all().map(t=>t.json);\nconst fail=issue=>[{json:{safe:false,issue}}];\nif(rows.some(r=>r.error))return fail('read');\nconst used=new Set(),output=[];\nfor(const result of pending){\n const found=rows.filter(r=>String(r.lead_id??'')===result.lead_id);\n if(!result.lead_id||used.has(result.lead_id)||found.length!==1||result.guard!==JSON.stringify([\"lead_id\", \"website\", \"status\", \"company\", \"industry\", \"products\", \"customers\", \"business\", \"score\", \"priority\", \"reason\", \"evidence\", \"source_url\", \"potential_use_case\", \"sales_opportunity\", \"recommended_next_step\", \"gap\", \"breakdown\", \"issue\", \"checked_at\", \"run_id\"].map(k=>String(found[0][k]??''))))return fail('changed');\n used.add(result.lead_id);\n const {guard,...fields}=result;\n output.push({json:{safe:true,...fields}});\n}\nreturn output.length?output:fail('empty');"
       },
       "position": [
-        1980,
-        -690
+        1936,
+        -448
       ]
     },
     {
@@ -679,8 +679,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2200,
-        -690
+        2144,
+        -448
       ],
       "parameters": {
         "conditions": {
@@ -711,8 +711,8 @@
       "name": "Update matching leads",
       "id": "5aca512f-fb22-5833-be5e-6077d0d143f3",
       "position": [
-        2420,
-        -815
+        2352,
+        -656
       ],
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
@@ -973,8 +973,8 @@
       "name": "Read back saved rows",
       "id": "17b64822-2e1f-5c14-aa37-272c0183c187",
       "position": [
-        2640,
-        -815
+        2560,
+        -656
       ],
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
@@ -1010,8 +1010,8 @@
         "jsCode": "const expected=$('Check for edited rows').all(0,-1).map(x=>x.json);\nconst rows=$input.all().map(x=>x.json),verified=[],mismatches=[];\nconst norm=v=>String(v??'').replace(/\\r\\n/g,'\\n');\nfor(const a of expected){\n const matches=rows.filter(q=>norm(q.lead_id)===a.lead_id);\n const diffs=matches.length===1?[\"status\", \"company\", \"industry\", \"products\", \"customers\", \"business\", \"score\", \"priority\", \"reason\", \"evidence\", \"source_url\", \"potential_use_case\", \"sales_opportunity\", \"recommended_next_step\", \"gap\", \"breakdown\", \"issue\", \"checked_at\", \"run_id\"].filter(k=>norm(matches[0][k])!==norm(a[k])):['lead_id'];\n if(!diffs.length)verified.push({lead_id:a.lead_id,company:a.company,status:a.status,priority:a.priority,score:a.score,issue:a.issue});\n else mismatches.push({lead_id:a.lead_id,columns:diffs});\n}\nconst first=$('Build lead queue').first(0,0).json;\nreturn [{json:{issue:mismatches.length?'unconfirmed':'',expected:expected.length,verified,mismatches,remaining:first.remaining,skipped:first.skipped}}];"
       },
       "position": [
-        2860,
-        -815
+        2768,
+        -656
       ]
     },
     {
@@ -1023,8 +1023,8 @@
         "jsCode": "const r=$input.first().json;\nconst zh=$('Start a batch').first(0,0).json;\nconst cn=/[\\u3400-\\u9fff]/u.test(String(zh.product)+String(zh.profile));\nconst t=(a,b)=>cn?a:b;\nconst issues={\n requirements:t('请将硬性条件分行，经营地区请单独填入市场栏。最多 10 项，每项不超过 300 个字符，请勿同时指定相反条件或用「或」连接地区。','Use one condition per line and put required markets in the separate field. Up to 10 distinct conditions, 300 characters each. Remove conflicting or alternative markets.'),\n input:t('请完整填写产品和客户画像，每项 6 至 1,200 字符。','Describe the offer and customer profile in 6 to 1,200 characters each.'),\n private:t('请移除私密信息。','Remove private information.'),\n setup:t('请先填写 Sheet settings 的表格 ID 和页签。','Set the spreadsheet ID and tab in Sheet settings.'),\n read:t('无法读取表格，请检查凭据、表格和页签。','Could not read the sheet. Check credentials and tab.'),\n empty:t('没有待处理的网址。','No pending websites.'),\n headers:t('请按模板设置表头。','Check the template headers.'),\n ids:t('请修复缺失、重复或格式错误的 lead_id，再提交。','Fix missing, invalid or duplicate lead IDs.'),\n changed:t('待写入行发生变化，已停止本轮写入。','A row changed. No updates were sent.'),\n unconfirmed:t('存在未核验写入。请核对原表后再操作。','Some updates could not be verified. Inspect the sheet before retrying.')\n};\nconst esc=s=>String(s??'').replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));\nconst rows=r.verified||[],done=rows.filter(x=>x.status==='Done');\nconst b=t('已核对写入','Confirmed writes')+' '+rows.length+' / '+(r.expected||0)+'　·　'+t('已评分','Scored')+' '+done.length+'　·　'+t('高匹配','High fit')+' '+done.filter(x=>x.priority==='High').length;\nconst errRows=(r.mismatches||[]).map(x=>esc(x.lead_id)).join(', ');\nlet html='<main style=\"font-family:system-ui;color:#153f3b;max-width:820px;margin:auto;padding:20px\"><small>NSTDATA　 /　 B2B</small><h2>'+t('企业批量筛选','Batch qualification')+'</h2>';\nif(r.issue)html+='<p>'+esc(issues[r.issue]||r.issue)+' '+errRows+'</p>';\nif(r.expected)html+='<p>'+esc(b)+'</p><p>'+t('跳过','Skipped')+' '+r.skipped+'　·　'+t('留待下批','Remaining')+' '+r.remaining+'</p>';\nfor(const x of rows.sort((a,b)=>(b.score===''?-1:Number(b.score))-(a.score===''?-1:Number(a.score))))html+='<p style=\"border-top:1px solid #dae3e2;padding-top:10px\">'+esc(x.lead_id)+'　<b>'+esc(x.company||x.status)+'</b>　'+esc(x.priority)+' '+esc(x.score)+'　'+esc(x.issue)+'</p>';\nhtml+='<p>'+t('请在配置的 Google 表格查看完整结果。','Review full results in your configured sheet.')+'</p></main>';\nreturn [{json:{html,confirmed:rows.length,scored:done.length,issue:r.issue||'',failed:r.mismatches||[]}}];"
       },
       "position": [
-        3300,
-        -855
+        3136,
+        -448
       ]
     },
     {
@@ -1033,8 +1033,8 @@
       "type": "n8n-nodes-base.form",
       "typeVersion": 2.5,
       "position": [
-        3530,
-        -855
+        3392,
+        -448
       ],
       "parameters": {
         "operation": "completion",
@@ -1045,84 +1045,132 @@
       "webhookId": "f0b44bb6-8055-5e63-9ae5-3d7ac957f82d"
     },
     {
-      "name": "Configure one private sheet",
+      "parameters": {
+        "content": "### How it works\n\nSubmit your offer and ideal customer in **Start a batch** to evaluate leads from Google Sheets. Nstdata Crawl reads their public websites. OpenAI matches excerpts to your criteria. The workflow verifies quotes before scoring. See the status, available evidence and next steps in the original rows. No emails are sent.\n\n### Setup\n\n1. Install Nstdata Crawl. Import the [test CSV](https://raw.githubusercontent.com/nstdata-ai/n8n-nodes-nstdata/main/docs/workflows/b2b-lead-qualification/leads-check.csv) into a private Google Sheets tab named `Check`. Keep the headers and unique `lead_id` values.\n2. In **Sheet settings**, set `spreadsheetId` and change `tabName` to `Check`. Connect all four Sheets nodes to an editor account. Share the sheet with the service account if you use one.\n3. Set the same Nstdata credential on all three Crawl nodes. Connect OpenAI and select a model with JSON output.\n4. Click **Execute workflow** and describe your offer and ideal customer. In the test sheet, C01 stays unchanged, C02 becomes **Duplicate** and C03 becomes **Invalid**. Expect two confirmed writes and no calls to Crawl or OpenAI.\n\n### Customization\n\nImport the [blank CSV](https://raw.githubusercontent.com/nstdata-ai/n8n-nodes-nstdata/main/docs/workflows/b2b-lead-qualification/leads-template.csv) into a `Leads` tab. Add public URLs under `website`, switch `tabName` to `Leads` and set `limit` to 1 for your first paid test. Restrict access to the form before publishing. Use only public data.",
+        "width": 592,
+        "height": 512,
+        "color": 1
+      },
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "parameters": {
-        "width": 765,
-        "height": 250,
-        "color": 5,
-        "content": "## 1  Connect the sheet\nImport leads-template.csv to a dedicated tab. Paste public URLs under website. Keep lead_id unique and the headers unchanged. Set the spreadsheet ID, tab and batch size in **Sheet settings**. Bind one Google credential to all four Sheets nodes. Service account users must share the spreadsheet with it as Editor."
-      },
-      "id": "925f3511-fe05-5967-9afa-4e8ff8eee824",
       "position": [
-        -20,
-        -460
-      ]
+        -80,
+        -816
+      ],
+      "id": "14630e4e-5ecb-5189-9c1f-eee4467acfbe",
+      "name": "How to run a lead check"
     },
     {
-      "name": "Control access",
+      "parameters": {
+        "content": "## 1. Define a qualified lead\nDescribe your offer and ideal buyer. List each must-have on its own line.  \nCompanies must serve every market you enter.",
+        "width": 832,
+        "height": 464,
+        "color": 7
+      },
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "parameters": {
-        "width": 670,
-        "height": 250,
-        "color": 4,
-        "content": "## 2  Enter the criteria\nOne condition per line. All required markets must be served. Use commas for multiple markets. Avoid mixed OR logic. Missing evidence goes to Review. Submit one batch per tab at a time. Restrict form access before publishing."
-      },
-      "id": "a0253d0b-8130-5adb-8779-59ca6c155d64",
       "position": [
-        825,
-        -550
-      ]
+        -80,
+        -192
+      ],
+      "id": "455b5bce-310c-5122-a980-3bf2f0a5c885",
+      "name": "Section 1 - Define a qualified lead"
     },
     {
-      "name": "Website research",
+      "parameters": {
+        "content": "## 2. Select the next batch\nCompleted rows stay untouched. Each eligible row runs separately.  \nKeep only one batch running per tab.",
+        "width": 832,
+        "height": 528,
+        "color": 7
+      },
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "parameters": {
-        "width": 1170,
-        "height": 250,
-        "color": 5,
-        "content": "## 3  Collect public evidence\nInstall Nstdata Crawl. Bind the same key in all three Crawl nodes. Each valid prospect gets one entry page and up to two same-site pages if linked. The model sees the offer, profile, URL and up to 2,200 characters of selected excerpts. Lead IDs and other sheet columns stay out of the model prompt."
-      },
-      "id": "0049eef8-eacd-5b74-815c-3bb7b65d2941",
       "position": [
-        1760,
-        385
-      ]
+        784,
+        144
+      ],
+      "id": "dc15b33f-6240-5a5d-8fbf-d133c3e0858e",
+      "name": "Section 2 - Select the next batch"
     },
     {
-      "name": "Extract facts and assess fit",
+      "parameters": {
+        "content": "## 3. Check the website\nInvalid and duplicate URLs skip paid calls.  \nA temporary error on the first page gets one retry.",
+        "width": 1088,
+        "height": 816,
+        "color": 7
+      },
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "parameters": {
-        "width": 1090,
-        "height": 250,
-        "color": 6,
-        "content": "## 4  Assess every condition\nConnect a JSON-capable model. Keep full responses and JSON enabled. Match every rule ID and line against the source. Market checks use direct operating statements. Conflicts score zero. Unknown gates require review. Only qualified rows can score High."
-      },
-      "id": "1ecfeb98-3600-5f22-b314-fac0475e18f7",
       "position": [
-        3140,
-        385
-      ]
+        1648,
+        416
+      ],
+      "id": "1182cbe0-c0c5-5f43-b7e0-2d5b85186815",
+      "name": "Section 3 - Check the website"
     },
     {
-      "name": "Verify writes",
+      "parameters": {
+        "content": "## 4. Collect evidence from the same site\nRead up to two linked pages for company and product details.  \nToo little text sends the lead to review without a model call.",
+        "width": 1184,
+        "height": 816,
+        "color": 7
+      },
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "parameters": {
-        "width": 1350,
-        "height": 250,
-        "color": 7,
-        "content": "## 5  Protect the original rows\nRe-read before updating. Changed rows stop the write. Use lead_id to update existing rows, then compare all saved values. The summary counts confirmed writes only. A confirmed Review or Duplicate is not a scored prospect. No emails or messages are sent."
-      },
-      "id": "0382980a-0237-5282-808f-97bc6e9d3324",
       "position": [
-        1740,
-        -1230
-      ]
+        2768,
+        416
+      ],
+      "id": "f3e8d7de-f02b-5e33-83fe-35062006f467",
+      "name": "Section 4 - Collect evidence from the same site"
+    },
+    {
+      "parameters": {
+        "content": "## 5. Check the model against the source\nThe workflow checks quotes from OpenAI against numbered excerpts.  \nReview unconfirmed requirements before acting on a lead.",
+        "width": 1504,
+        "height": 816,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3984,
+        416
+      ],
+      "id": "8692e739-209c-5ca5-bf6d-65e9c42c8fdd",
+      "name": "Section 5 - Check the model against the source"
+    },
+    {
+      "parameters": {
+        "content": "## 6. Protect edits and verify writes\nAfter the loop, recheck each lead ID and its row before writing.  \nAn edited row stops the batch. Read the saved values back to confirm each update.",
+        "width": 1296,
+        "height": 544,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1648,
+        -800
+      ],
+      "id": "67c24f33-924c-5b65-8f36-b4411e2fbcdf",
+      "name": "Section 6 - Protect edits and verify writes"
+    },
+    {
+      "parameters": {
+        "content": "## 7. Read the batch summary\nCompare confirmed writes with scored leads.  \nCheck the issue column before retrying.",
+        "width": 608,
+        "height": 544,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2976,
+        -800
+      ],
+      "id": "effd97c2-4312-593a-a206-1c8584ca89f7",
+      "name": "Section 7 - Read the batch summary"
     }
   ],
   "connections": {

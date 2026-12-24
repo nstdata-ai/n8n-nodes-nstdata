@@ -19,13 +19,13 @@
 
 在 n8n 点击 **+**，搜索 **Nstdata Crawl**。如果还没安装，请选择 [Nstdata Crawl 节点](https://n8n.io/integrations/nstdata-crawl/)并安装。没有安装权限时，请让实例所有者或管理员[启用并安装已验证的社区节点](https://docs.n8n.io/integrations/community-nodes/installation/verified-install/)。
 
-npm 包名为 `@nstdata-ai/n8n-nodes-nstdata`。模板导入验证使用 n8n 2.47.4 和节点包 0.3.0。
+npm 包名为 `@nstdata-ai/n8n-nodes-nstdata`。模板已在 n8n 2.47.4 和节点包 0.4.0 上验证导入。
 
 ## 2. 把工作流导入 n8n
 
 1. 在可以使用相关凭据的项目中新建空白工作流。
 2. 打开右上角 **…** 菜单，选择 **Import from File** 或 **Import JSON**，具体名称取决于编辑器版本。选择刚才下载的工作流 JSON。可参阅 [n8n 导入说明](https://docs.n8n.io/workflows/export-import/)。
-3. 检查画布左侧是否有 **Start a batch** 和 **Sheet settings**。画布共 39 个项目，含 5 张彩色便签。如果 Crawl 节点显示未知，请先检查节点包是否安装成功。
+3. 先看左上角的黄色配置说明。画布共 42 项，包括 34 个执行节点、1 张黄色总览和 7 张白色分区便签。第 1 区有 **Start a batch** 和 **Sheet settings**，第 6 区核对写回结果，第 7 区显示批次汇总。如果 Crawl 节点显示未知，请先检查节点包是否安装成功。
 4. 测试阶段保持工作流未发布。保留原有的英文节点名和表达式，其他节点会按名称引用它们。
 
 ## 3. 准备一份 Google 表格
@@ -129,6 +129,8 @@ npm 包名为 `@nstdata-ai/n8n-nodes-nstdata`。模板导入验证使用 n8n 2.4
 | 现象 | 排查方法 |
 | --- | --- |
 | 节点未知或找不到操作 | 确认安装的包名和版本。安装后重新打开工作流。 |
+| 无头浏览器打开测试表单时返回 HTTP 401 | **Start a batch** 默认会过滤自动化访问。请在普通浏览器里打开 n8n，点击 **Execute**，填写弹出的测试表单。 |
+| 汇总页显示无法读取表格 | 打开 **Read lead rows**。如在读到第一行前连接就已中断，确认本次执行结束后再试。若在写回阶段出错，先核对已保存的行。 |
 | RS256 或私钥格式错误 | 确认填入完整的 `private_key`，包含首尾标记和真实换行。`private_key_id` 只是编号。 |
 | 403、404 或读取失败 | 核对表格 ID、工作表名称、两个 Google API、文件共享权限及 4 个节点所选账号。 |
 | 能读不能写 | 检查编辑权限和受保护区域。保留 21 列表头、`lead_id` 匹配设置及原字段映射。 |

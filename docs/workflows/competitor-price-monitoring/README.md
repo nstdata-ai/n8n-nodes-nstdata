@@ -55,4 +55,4 @@ Regional pricing, monthly and annual toggles, hidden tiers, promotions and usage
 
 Use pages you have permission to monitor. Nstdata receives URLs and rendering options. DeepSeek receives selected page text, scope and market. Sheets stores task IDs, snapshots and evidence. Messages may include a private sheet link. Limit edit access and keep keys in n8n Credentials.
 
-V7.3 was tested on self-hosted n8n 2.47.4 with Nstdata Crawl 0.3.0 and `deepseek-flash`. The [setup guide](IMPORT.md) covers credentials, the first two runs, recovery and optional scheduling.
+V7.3 was tested on self-hosted n8n 2.47.4 with Nstdata Crawl 0.4.0 and `deepseek-flash`. The [setup guide](IMPORT.md) covers credentials, the first two runs, recovery and optional scheduling.

@@ -107,4 +107,4 @@ Start with `priority` and `reason`. Follow an evidence ID such as `[E01]` into t
 
 This example includes a workflow, an overview and import guide in English and Simplified Chinese, and three CSV files. It contains no saved credentials, customer records, pinned responses or execution history. Supply your own spreadsheet ID, account credentials and model. The workflow starts unpublished.
 
-The template was import-checked with n8n 2.47.4 and Nstdata Crawl 0.3.0. The example model ID is `gpt-4.1-mini`. Check your account’s model access and test the response format on the sample before using your own list.
+The template was imported into n8n 2.47.4 with Nstdata Crawl 0.4.0. Start with the yellow setup note and use the seven numbered sections to follow a lead from form submission to verified write-back. The example model ID is `gpt-4.1-mini`. Check your account’s model access and test the response format on the sample before using your own list.
