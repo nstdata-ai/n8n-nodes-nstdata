@@ -25,6 +25,22 @@ export const fields: INodeProperties[] = [
 		displayOptions: { show: { operation: ['scrape', 'knowledge', 'site'] } },
 	},
 	{
+		displayName: 'Proxy Country', name: 'proxyCountry', type: 'string', default: '', placeholder: 'US',
+		description: 'Two-letter exit country code such as US, DE or JP. Leave empty for automatic routing. Proxy traffic may be billed separately.',
+		displayOptions: { show: { operation: ['scrape', 'knowledge', 'site'] } },
+	},
+	{
+		displayName: 'Use Cookies', name: 'useCookies', type: 'boolean', default: false, noDataExpression: true,
+		description: 'Whether to send the cookies saved in your Nstdata credential to Crawl for this HTTPS host. Use only authorized cookies.',
+		displayOptions: { show: { operation: ['scrape', 'knowledge', 'site'], authType: ['nstdataCrawlApi'] } },
+	},
+	{
+		displayName: 'Remove Selectors', name: 'removeSelectors', type: 'string', default: '', typeOptions: { rows: 2 },
+		placeholder: 'nav, footer, .ad',
+		description: 'CSS selectors for elements to remove before extraction. Use one per line or a comma-separated CSS selector list.',
+		displayOptions: { show: { operation: ['scrape', 'knowledge', 'site'] } },
+	},
+	{
 		displayName: 'Render JavaScript', name: 'jsRender', type: 'boolean', default: false,
 		displayOptions: { show: { operation: ['scrape', 'knowledge', 'site'] } },
 		description: 'Whether to render JavaScript before extracting content from newly submitted pages',
@@ -32,6 +48,11 @@ export const fields: INodeProperties[] = [
 	{
 		displayName: 'JS Wait (Milliseconds)', name: 'jsWaitMs', type: 'number', default: 5000,
 		typeOptions: { minValue: 1000, maxValue: 30000, numberPrecision: 0 },
+		displayOptions: { show: { operation: ['scrape', 'knowledge', 'site'], jsRender: [true] } },
+	},
+	{
+		displayName: 'Wait for Selector', name: 'waitForSelector', type: 'string', default: '', placeholder: '#product-price',
+		description: 'Optional CSS selector to wait for during JavaScript rendering',
 		displayOptions: { show: { operation: ['scrape', 'knowledge', 'site'], jsRender: [true] } },
 	},
 	{

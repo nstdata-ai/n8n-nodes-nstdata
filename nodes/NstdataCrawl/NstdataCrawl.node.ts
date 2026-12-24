@@ -4,6 +4,7 @@ import type {
 	INodeType, INodeTypeDescription,
 } from 'n8n-workflow';
 import { prepareDocument } from './knowledge';
+import { submissionOptions } from './submission';
 import { fields } from './fields';
 
 const base = 'https://api.nstdata.io/api/v1/crawl';
@@ -75,12 +76,6 @@ function numberSetting(ctx: IExecuteFunctions, i: number, name: string, fallback
 	return value;
 }
 
-function renderSetting(ctx: IExecuteFunctions, i: number): IDataObject {
-	if (ctx.getNodeParameter('jsRender', i, false) !== true) return {};
-	const waitFor = numberSetting(ctx, i, 'jsWaitMs', 5000, 1000, 30000);
-	return { jsRender: { waitFor }, ...(waitFor > 20000 ? { timeout: waitFor + 10000 } : {}) };
-}
-
 async function siteResults(ctx: IExecuteFunctions, i: number, output: IDataObject) {
 	const id = String(ctx.getNodeParameter('crawlId', i)).trim();
 	if (!id || id === '.' || id === '..') throw new NodeOperationError(ctx.getNode(), 'A valid crawl ID is required');
@@ -149,7 +144,7 @@ export class NstdataCrawl implements INodeType {
 					if (!/^https?:\/\//i.test(url) || !URL.canParse(url)) throw new NodeOperationError(this.getNode(), 'Provide an HTTP or HTTPS URL');
 					const body = { url, formats: ['markdown'], onlyMainContent: false,
 						maxPages: numberSetting(this, i, 'maxPages', 3, 1, 10),
-						maxDepth: numberSetting(this, i, 'maxDepth', 1, 0, 10), ...renderSetting(this, i) };
+						maxDepth: numberSetting(this, i, 'maxDepth', 1, 0, 10), ...await submissionOptions(this, i, url) };
 					const task = await api(this, i, '', { method: 'POST', body });
 					if (typeof task.id !== 'string' || !task.id.trim()) throw new NodeOperationError(this.getNode(), 'No crawl ID was returned; check task history before resubmitting');
 					Object.assign(output, { url, crawlId: task.id, status: task.status ?? 'submitted' });
@@ -170,7 +165,7 @@ export class NstdataCrawl implements INodeType {
 					const options = this.getNodeParameter('options', i) as IDataObject;
 					let taskId = knowledge ? String(this.getNodeParameter('existingTaskId', i, '') ?? '').trim() : '';
 					if (!taskId) {
-						const body: IDataObject = { url, formats, ...renderSetting(this, i) };
+						const body: IDataObject = { url, formats, ...await submissionOptions(this, i, url) };
 						if (typeof options.onlyMainContent === 'boolean') body.onlyMainContent = options.onlyMainContent;
 						else if (knowledge) body.onlyMainContent = true;
 						const submitted = await api(this, i, '/scrape', { method: 'POST', qs: { async: true }, body });
