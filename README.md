@@ -36,9 +36,9 @@ Once installed, the node submits one page per input item. Wait for the content i
 
 Install `@nstdata-ai/n8n-nodes-nstdata`. If you used the earlier unscoped package, export your workflows and keep a backup. In a test copy of each workflow JSON, change the Nstdata node's `type` from `n8n-nodes-nstdata.nstdataCrawl` to `@nstdata-ai/n8n-nodes-nstdata.nstdataCrawl`. Install the scoped package on a test instance, import the copy and select the Crawl credential. Verify the workflow before switching production. Use one package at a time, since both register the same credential type.
 
-## Download 0.3.0
+## Download 0.4.0
 
-[Download the repository ZIP](https://github.com/nstdata-ai/n8n-nodes-nstdata/archive/refs/heads/main.zip), extract it, and open a terminal in the folder containing this README. The ZIP contains the source, an installation script and the ready-to-install [0.3.0 package](https://github.com/nstdata-ai/n8n-nodes-nstdata/raw/refs/heads/main/downloads/nstdata-ai-n8n-nodes-nstdata-0.3.0.tgz). No build is needed. The commands below use a POSIX shell on macOS, Linux or WSL.
+[Download the repository ZIP](https://github.com/nstdata-ai/n8n-nodes-nstdata/archive/refs/heads/main.zip), extract it, and open a terminal in the folder containing this README. The ZIP contains the source, an installation script and the ready-to-install [0.4.0 package](https://github.com/nstdata-ai/n8n-nodes-nstdata/raw/refs/heads/main/downloads/nstdata-ai-n8n-nodes-nstdata-0.4.0.tgz). No build is needed. The commands below use a POSIX shell on macOS, Linux or WSL.
 
 The installation steps below cover **self-hosted n8n** with community nodes enabled. The node has been tested with n8n **2.47.4**. Installing a local file requires access to the n8n host or container.
 
@@ -49,7 +49,7 @@ The installation steps below cover **self-hosted n8n** with community nodes enab
 
 ```sh
 container=n8n-local
-archive=nstdata-ai-n8n-nodes-nstdata-0.3.0.tgz
+archive=nstdata-ai-n8n-nodes-nstdata-0.4.0.tgz
 docker cp "downloads/$archive" "$container:/tmp/$archive"
 docker exec -i -u node "$container" sh -s -- "/tmp/$archive" /home/node/.n8n < scripts/install-local.sh
 docker restart "$container"
@@ -62,7 +62,7 @@ docker restart "$container"
 Stop n8n after active runs finish. As the same OS user that runs n8n, execute the following from the extracted repository. Replace `$HOME/.n8n` if you use a different data directory. It should already exist. The installer uses `node`, `tar` and `sh` from your environment.
 
 ```sh
-sh scripts/install-local.sh downloads/nstdata-ai-n8n-nodes-nstdata-0.3.0.tgz "$HOME/.n8n"
+sh scripts/install-local.sh downloads/nstdata-ai-n8n-nodes-nstdata-0.4.0.tgz "$HOME/.n8n"
 ```
 
 Start n8n with your usual command or service manager, refresh the editor, and search for **Nstdata Crawl**. Both installation methods put the compiled package in `nodes/node_modules/@nstdata-ai/n8n-nodes-nstdata` inside the selected data directory.
@@ -93,6 +93,27 @@ For a dynamic page, open **Nstdata Crawl → Parameters**, choose **Scrape a Pag
 A website crawl defaults to three pages at depth one. Poll the same crawl ID, then pass the cursor to read the next two pages.
 
 If the wait expires, the node returns the existing task ID and `timedOut: true`. Query that ID with **Get Scrape Result**. Executing **Scrape a Page** again submits a new task and may use more credits. Check for a completed status before consuming text. If the API reports truncation, the item includes `truncated: true`.
+
+### Crawl options in 0.4.0
+
+Set these in **Scrape a Page**, **Prepare Knowledge Document** or **Crawl Website**. Options apply only to new submissions. Existing workflows keep their defaults. Looking up a task does not resubmit it.
+
+| Setting | How to use it |
+| --- | --- |
+| Proxy Country | Enter a two-letter code such as `US`, `DE` or `JP`. Leave blank for default routing. Proxy traffic may incur separate charges. Language and cookies can also affect the region a site displays. |
+| Remove Selectors | Enter CSS selectors such as `nav, footer, .ad` to remove matching elements before extraction. |
+| Wait for Selector | Enable **Render JavaScript**, then enter a CSS selector. You can also set the render wait time. The selector is ignored when rendering is off. |
+| Use Cookies | Off by default. Save authorized cookies in a dedicated credential and keep them out of the workflow. |
+
+**Try a dynamic page.** Use `https://quotes.toscrape.com/js/`, set country to `US`, enable JavaScript with a `3000` ms wait, wait for `.quote` and remove `.tags`. Look for quotes and authors without the tag list. This public page needs no login.
+
+**Optional cookie example.** Create a dedicated **Nstdata API Key** credential, enter the key and save the following example in **Cookies JSON**. Select that credential and enable **Use Cookies**. This option is unavailable with a reused HTTP Request credential.
+
+```json
+[{"domain":"quotes.toscrape.com","name":"locale","value":"en"}]
+```
+
+Each entry requires `domain`, `name` and `value`. Submissions require HTTPS on port 443 and an exact hostname match. The path defaults to `/`, `httpOnly` defaults to `true`, and `secure` must be `true`. Site crawls apply settings to the crawl. Enabling cookies shares them with Nstdata for requests to the target. Use only authorized, low-privilege, short-lived cookies. Avoid personal sessions. Restrict access to the credential and results because websites can return private data.
 
 ### Prepare a page for a knowledge base
 

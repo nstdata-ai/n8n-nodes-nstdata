@@ -9,6 +9,9 @@ export class NstdataCrawlApi implements ICredentialType {
 		displayName: 'API Key', name: 'apiKey', type: 'string', typeOptions: { password: true },
 		default: '', required: true,
 		description: 'API key from your Nstdata dashboard at app.nstdata.io',
+	}, {
+		displayName: 'Cookies JSON', name: 'cookieSecret', type: 'string', typeOptions: { password: true },
+		default: '', description: 'Optional array of cookies for one exact HTTPS host. Each entry needs domain, name and value. Enable Use Cookies on the node to send them to Nstdata Crawl.',
 	}];
 	authenticate: IAuthenticateGeneric = {
 		type: 'generic', properties: { headers: { 'X-API-Key': '={{$credentials.apiKey}}' } },

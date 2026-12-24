@@ -174,3 +174,67 @@ test('site results preserve readable pages when another Markdown reference fails
  assert.match(item.json.pages[0].error, /reference/);
  assert.equal(item.json.pages[1].markdown, '# Valid');
 });
+
+const cookieEntry = { name: 'locale', value: 'sample-private', domain: 'example.org' };
+const submission = {
+	operation: 'scrape', url: 'https://example.org/', authType: 'nstdataCrawlApi', formats: ['markdown'],
+	options: {}, resultMode: 'submit', useCookies: true, proxyCountry: ' de ', removeSelectors: 'nav\n:is(.ad,.share)',
+	jsRender: true, jsWaitMs: 2400, waitForSelector: ' #price ',
+};
+test('submission controls reach all three operations without putting cookies into workflow data', async () => {
+	for (const operation of ['scrape', 'knowledge', 'site']) {
+		const requests = [];
+		const params = { ...submission, operation, maxPages: 3, maxDepth: 1 };
+		const ctx = context(params, req => {
+			requests.push(req);
+			return envelope(req.method === 'POST' ? { id: 'job' } : { status: 'completed', data: { markdown: '# Title\n\nbody' } });
+		});
+		ctx.getCredentials = async () => ({ cookieSecret: JSON.stringify([cookieEntry]) });
+		const [[item]] = await run(ctx);
+		assert.equal(item.json.error, undefined);
+		assert.equal(requests.filter(req => req.method === 'POST').length, 1);
+		const { body } = requests[0];
+		assert.deepEqual(body.cookies, [{ ...cookieEntry, secure: true, httpOnly: true, path: '/' }]);
+		assert.deepEqual(body.proxy, { country: 'DE' });
+		assert.deepEqual(body.removeSelectors, ['nav', ':is(.ad,.share)']);
+		assert.deepEqual(body.jsRender, { waitFor: 2400, waitForSelector: '#price' });
+		assert(!JSON.stringify([params, item, requests.slice(1)]).includes(cookieEntry.value));
+	}
+});
+
+test('disabled and blank controls keep the old request, including when a stale selector is set', async () => {
+	const calls = [];
+	const ctx = context({ ...submission, useCookies: false, proxyCountry: '', jsRender: false, removeSelectors: '  ' },
+		req => { calls.push(req); return envelope({ id: 'job' }); });
+	const [[item]] = await run(ctx);
+	assert.equal(item.json.taskId, 'job');
+	assert.deepEqual(calls[0].body, { url: submission.url, formats: ['markdown'] });
+});
+
+test('invalid settings and cross-host cookies fail before submission, without echoing input', async () => {
+	for (const [params, raw] of [
+		[{ url: 'http://example.org/' }], [{ url: 'https://example.org.unrelated.net' }],
+		[{ url: 'https://sub.example.org' }], [{ url: 'https://example.org:8080' }],
+		[{ proxyCountry: 'USA' }], [{ removeSelectors: 'a\n'.repeat(101) }], [{ waitForSelector: 'x'.repeat(8193) }],
+		[{}, 'sample-private'], [{}, '[]'], [{}, JSON.stringify([{ ...cookieEntry, secure: false }])],
+		[{}, JSON.stringify([{ ...cookieEntry, value: 'sample-private\nnext' }])],
+	]) {
+		let calls = 0;
+		const ctx = context({ ...submission, ...params }, () => { calls++; });
+		ctx.getCredentials = async () => ({ cookieSecret: raw ?? JSON.stringify([cookieEntry]) });
+		const [[item]] = await run(ctx);
+		assert.equal(calls, 0);
+		assert(item.json.error && !item.json.error.includes(cookieEntry.value));
+	}
+});
+
+test('resuming a knowledge task does not read cookie secrets or resubmit', async () => {
+	const requests = [];
+	const ctx = context({ ...submission, operation: 'knowledge', existingTaskId: 'job' }, req => {
+		requests.push(req);
+		return envelope({ status: 'completed', data: { markdown: '# Title\n\nContent' } });
+	});
+	const [[item]] = await run(ctx);
+	assert.equal(item.json.knowledgeStatus, 'ready');
+	assert.deepEqual(requests.map(r => r.method), ['GET']);
+});
