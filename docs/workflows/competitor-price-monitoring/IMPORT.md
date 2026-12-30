@@ -4,7 +4,9 @@
 
 [Workflow overview](README.md) · [Workflow JSON](monitor-prices-and-quotas.json) · [State.csv](State.csv) · [Changes.csv](Changes.csv)
 
-Download the JSON with **Download raw file** on GitHub. The two CSVs are only needed for manual setup or recovery. Use a new private spreadsheet so you can inspect the first two runs without changing any existing records.
+Open [the V7.5 workflow JSON](monitor-prices-and-quotas.json) on GitHub and choose **Download raw file**. The two CSVs are only needed for manual setup or recovery. Use a new private spreadsheet so you can inspect the first two runs without changing any existing records.
+
+[View the six workflow sections and their connections](workflow.png)
 
 ## Before importing
 
@@ -14,12 +16,30 @@ Download the JSON with **Download raw file** on GitHub. The two CSVs are only ne
 
 ## First run
 
-1. Create a blank workflow in the project that owns the credentials. Open **… → Import from File** and select [the JSON](monitor-prices-and-quotas.json). The canvas has 43 executable nodes, one yellow setup note and six white section notes. Start in section 1 and check **Run summary** in section 5. Leave the delivery nodes in section 6 disabled for the preview. [n8n import instructions](https://docs.n8n.io/workflows/export-import/) Leave the schedule inactive.
+1. Create a blank workflow in the project that owns the credentials. Open **… → Import from File** and select [the JSON](monitor-prices-and-quotas.json). The canvas has 43 executable nodes, one yellow setup note and six white section notes. Start in section 1 and check **Run summary** in section 6. Leave the delivery nodes in section 5 disabled for the preview. [n8n import instructions](https://docs.n8n.io/workflows/export-import/) Leave the schedule inactive.
 2. Choose the Nstdata Crawl API credential in **Submit pricing tasks** and **Fetch by task ID**. Select the predefined **DeepSeek** credential in **Extract plans with DeepSeek**.
 3. Select the same **Google Service Account** credential on the **six Google Sheets nodes in section 2**. They form a single column from Create missing tabs to Update delivery flags. If your editor does not apply a selection across matching nodes, select it in each unbound node.
 4. Paste your spreadsheet URL or ID into `spreadsheetId` in **Monitor settings**. Keep `mode` at `preview`. The starter rows use [CurrencyBeacon](https://currencybeacon.com/pricing) and [Open Exchange Rates](https://openexchangerates.org/signup).
 5. Run the manual trigger **Check now**. The manual path creates `PriceWatch_State` and `PriceWatch_Changes` if absent. It seeds the example only when **both tabs are new**. A successful first observation saves a baseline. Expect two `Baseline` rows, an `outcome` of `OK` and just the `_setup` marker in the Changes tab if the example completes successfully. A first run with no alert is normal.
 6. Open **Run summary**. Check `state`, `summary` and `last_issue` in the State tab. Confirm the price, billing term, currency and allowance against the page. Run a second time and verify that unchanged values create no duplicate events.
+
+### Monitor settings at a glance
+
+For a first preview, the spreadsheet is the only value you need to replace in this node. Connect the three required credentials separately.
+
+| Field | Default and purpose |
+| --- | --- |
+| `spreadsheetId` | Paste the URL or ID of a blank private spreadsheet. |
+| `monitorTab`, `changeTab` | `PriceWatch_State` holds the current snapshot. `PriceWatch_Changes` holds events. Use distinct names. To initialize a fresh pair, both names must be unused. |
+| `mode`, `channels` | `preview` prepares messages, `off` skips them and `live` requests delivery. Choose `slack`, `email` or `both` (default). |
+| `slackChannelId` | Replace the placeholder with the destination channel ID only for live Slack delivery. |
+| `emailFrom`, `emailTo` | Use one authorized sender and one recipient only for live email delivery. |
+| `batchSize` | Up to four pages per batch. Default 4, allowed 1–4. |
+| `firstPollSeconds` | Initial wait before checking a submitted task. Default 4 seconds, allowed 1–15. |
+| `maxPolls` | Polling rounds per batch. Default 7, allowed 1–10. A time limit may end a batch earlier. |
+| `retryFailedCapture` | Defaults to `true`. Use `false` to prevent a paid retry after a confirmed temporary capture failure. |
+
+Section 2 reads and writes the two tabs. Section 6 checks saved rows and routes the next step. At the bottom of section 6, **Run summary** shows the final result. You can revisit these sections several times in one run.
 
 ### Enable JavaScript rendering
 
@@ -96,6 +116,27 @@ For known tiers you can end the focus with `Expected plans: Free, Starter, Pro` 
 - **Waiting** indicates a pending task or a result that could not yet be retrieved. Its ID can be used on a later run within the recovery window. Check Crawl history if submission was not confirmed.
 - **Changes** holds one event per verified difference, including `prior_evidence`, `current_evidence` and the source URL. `quota_cut_same_price` indicates a comparable decrease at a flat price. After an evidence gap, a recovered decrease is labeled conservatively as a quota cut. Unit cost assumes full use and comparable periods.
 - **Run summary** shows counts, review notes and previews. Check both the sheet and the source before making a decision. Access blocks, variable pricing, promotions and unsupported layouts can reduce coverage.
+
+## Estimate when usage would exceed the new allowance
+
+In section 6, open **Run summary → allowanceReview → cuts**. The list includes new `quota_cut_same_price` events from this run. It excludes historical redelivery, price increases and free-standing allowance changes with an unconfirmed price. The list is sorted by `fullUsageUnitCostChangePct` where available.
+
+For example, a monthly allowance that falls from 62,500 to 50,000 at $10 per month is 20% smaller. Each included request costs 25% more at full usage. The old usage threshold, `previousUsageThresholdPct`, is 80%. Someone using 55,000 requests a month would now exceed the allowance by 5,000. This example uses simulated historical values.
+
+Check the two evidence fields and follow `source`. The threshold is approximate. Compare actual usage with the new limit. A null metric means no comparable ratio was available. Always check `outcome`, `needsReview` and `warnings`. A baseline, an incomplete check and no changes can all produce an empty list. `outcome` describes monitoring. Check `delivery` separately for the status of each alert.
+
+### Worked example with two monthly plans
+
+The following terms are synthetic. They demonstrate the comparison once the page and model evidence agree.
+
+| Plan | First observation | Next observation | Expected result |
+| --- | --- | --- | --- |
+| Starter | $10 for 100 requests | $10 for 80 requests | One `quota_cut_same_price` event |
+| Team | $50 for 1,000 requests | $50 for 1,000 requests | No event |
+
+For Starter, **Run summary → allowanceReview → cuts** reports `allowanceChangePct = -20`, `fullUsageUnitCostChangePct = 25` and `previousUsageThresholdPct = 80`. A third run with the same terms adds no event. The two real starter sites can stay unchanged indefinitely.
+
+To reproduce the example on a public test page you control, put the two plan names in separate headings. On the lines below each heading, use a monthly price such as `$10/month` and an allowance such as `100 API requests`. Use a page with at least 150 characters of readable text. In column G enter `Monthly API cards. Expected plans: Starter, Team`. Keep the URL and monitor ID fixed. After the baseline, change only the Starter allowance on that page and rerun once Crawl can see the update. Check the two evidence fields. Use a separate test spreadsheet and keep delivery in preview.
 
 ## Optional delivery and schedule
 

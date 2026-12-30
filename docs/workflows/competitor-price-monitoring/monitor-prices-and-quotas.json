@@ -9,8 +9,8 @@
       "id": "8b233c3e-bbe9-5600-a626-99166e63cb42",
       "name": "Check now",
       "position": [
-        64,
-        192
+        864,
+        128
       ]
     },
     {
@@ -31,16 +31,16 @@
       "id": "8b10b146-ab53-5cba-9eec-89cb540a6bc0",
       "name": "Daily at 08:00",
       "position": [
-        64,
-        464
+        864,
+        336
       ]
     },
     {
       "name": "Monitor settings",
       "id": "af8ad31f-1b2a-5e0c-824a-9f87ba4ecba3",
       "position": [
-        304,
-        320
+        1120,
+        336
       ],
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -133,16 +133,16 @@
       "id": "d84893d9-6b48-557a-9267-d9567aded8b6",
       "name": "Validate settings",
       "position": [
-        528,
-        176
+        1376,
+        336
       ]
     },
     {
       "name": "Read sheet rows",
       "id": "66ce10c1-8edb-54bd-8c09-3abbbc8ff4d6",
       "position": [
-        1696,
-        464
+        544,
+        1344
       ],
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
@@ -177,16 +177,16 @@
       "id": "13fdcc0e-8e65-52ad-8c3c-36ec4d6b4423",
       "name": "Prepare monitors",
       "position": [
-        2784,
-        224
+        2080,
+        336
       ]
     },
     {
       "name": "Capture in batches",
       "id": "450e0b2f-d3c3-5202-81cd-0cae6e416c64",
       "position": [
-        2944,
-        224
+        2304,
+        336
       ],
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
@@ -204,8 +204,8 @@
       "id": "6f4ea2f3-d587-557a-b5e4-3de8af6aee57",
       "name": "Select new captures",
       "position": [
-        3136,
-        224
+        2528,
+        336
       ]
     },
     {
@@ -214,8 +214,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3360,
-        224
+        2752,
+        336
       ],
       "parameters": {
         "conditions": {
@@ -248,7 +248,7 @@
       "type": "@nstdata-ai/n8n-nodes-nstdata.nstdataCrawl",
       "typeVersion": 1,
       "position": [
-        3584,
+        2976,
         144
       ],
       "parameters": {
@@ -276,8 +276,8 @@
       "id": "6cf0fc2d-10ea-5338-b9e2-37b9d6179daa",
       "name": "Match tasks to monitors",
       "position": [
-        3808,
-        272
+        3200,
+        336
       ]
     },
     {
@@ -286,8 +286,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        4048,
-        272
+        3424,
+        336
       ],
       "parameters": {
         "conditions": {
@@ -325,8 +325,8 @@
       "id": "1b77619b-da10-51e9-80c5-634491d0cf0d",
       "name": "Wait before next poll",
       "position": [
-        4272,
-        160
+        3648,
+        144
       ]
     },
     {
@@ -335,8 +335,8 @@
       "type": "@nstdata-ai/n8n-nodes-nstdata.nstdataCrawl",
       "typeVersion": 1,
       "position": [
-        4720,
-        160
+        4096,
+        336
       ],
       "parameters": {
         "authType": "nstdataCrawlApi",
@@ -355,8 +355,8 @@
       "id": "e6115e47-63a4-56f6-976a-11fcbaaea6a9",
       "name": "Keep completed captures",
       "position": [
-        4944,
-        288
+        4320,
+        336
       ]
     },
     {
@@ -368,16 +368,16 @@
       "id": "717a6157-22f1-5ddb-a094-3f56ea8a6557",
       "name": "Finish capture batch",
       "position": [
-        4272,
-        480
+        3648,
+        576
       ]
     },
     {
       "name": "Check one website",
       "id": "255e223d-035f-5372-8b33-571fff2ef3b9",
       "position": [
-        2656,
-        944
+        1952,
+        1056
       ],
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
@@ -395,8 +395,8 @@
       "id": "c68bf7e5-bd52-53d3-9e62-4aa111aadd9f",
       "name": "Check capture and fingerprint",
       "position": [
-        2928,
-        1152
+        2432,
+        1216
       ]
     },
     {
@@ -405,8 +405,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3168,
-        1152
+        2912,
+        1216
       ],
       "parameters": {
         "conditions": {
@@ -458,8 +458,8 @@
       "id": "96756e80-6988-5192-b107-dae733439b5d",
       "name": "Extract plans with DeepSeek",
       "position": [
-        3408,
-        992
+        3392,
+        1024
       ]
     },
     {
@@ -471,8 +471,8 @@
       "id": "88075d71-1c0a-5c46-9ded-fe240fd28ee6",
       "name": "Validate plan evidence",
       "position": [
-        3648,
-        992
+        3872,
+        1024
       ]
     },
     {
@@ -484,8 +484,8 @@
       "id": "f759e81d-c679-5fea-a08b-8bc94b239325",
       "name": "Compare prices and allowances",
       "position": [
-        3888,
-        1152
+        4352,
+        1216
       ]
     },
     {
@@ -497,16 +497,16 @@
       "id": "d4a9ff5d-d5bf-583c-a82a-066ae61e2492",
       "name": "Prepare changes",
       "position": [
-        2592,
-        1936
+        2048,
+        1632
       ]
     },
     {
       "name": "Save changes before alerting",
       "id": "ce16255f-171c-5ce6-a379-4b4b7ec31cd3",
       "position": [
-        1696,
-        640
+        544,
+        1536
       ],
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
@@ -811,8 +811,8 @@
       "name": "Update monitor rows",
       "id": "9d16187e-7e7b-5735-abfb-571366a83ab2",
       "position": [
-        1696,
-        1168
+        544,
+        1728
       ],
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
@@ -998,16 +998,16 @@
       "id": "bff70454-9aed-5cc3-85c7-48d368c79323",
       "name": "Claim alert IDs",
       "position": [
-        3024,
-        1984
+        2048,
+        1856
       ]
     },
     {
       "name": "Update delivery flags",
       "id": "844ea1b6-7a42-5b28-8c96-bf33b9ef242e",
       "position": [
-        1696,
-        1360
+        544,
+        1920
       ],
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
@@ -1097,8 +1097,8 @@
       "id": "e81a0872-6fbd-50fc-a9a1-4fc382ce6fad",
       "name": "Check recipients & route",
       "position": [
-        3328,
-        1904
+        2048,
+        2080
       ]
     },
     {
@@ -1107,8 +1107,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3568,
-        1904
+        2432,
+        2080
       ],
       "parameters": {
         "conditions": {
@@ -1160,8 +1160,8 @@
       "id": "1e9247d8-4d72-5125-b785-149aa36082a0",
       "name": "Notify Slack",
       "position": [
-        3776,
-        1664
+        2816,
+        1856
       ],
       "disabled": true
     },
@@ -1171,8 +1171,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        4000,
-        1904
+        3200,
+        2080
       ],
       "parameters": {
         "conditions": {
@@ -1209,8 +1209,8 @@
       "id": "d02125d8-d92a-5451-a8d7-d31f16d071b5",
       "name": "Email messages",
       "position": [
-        4224,
-        1664
+        3584,
+        1856
       ]
     },
     {
@@ -1232,8 +1232,8 @@
       "id": "867f821b-723c-5029-bfe2-ee1e50ec682b",
       "name": "Notify Email",
       "position": [
-        4448,
-        1664
+        3968,
+        1856
       ],
       "disabled": true
     },
@@ -1246,29 +1246,29 @@
       "id": "4ac3f328-ee28-5c4a-ac91-2c322345580e",
       "name": "Classify delivery",
       "position": [
-        4688,
-        2016
+        4352,
+        2080
       ]
     },
     {
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "parameters": {
-        "jsCode": "const p=$('Prepare changes').first().json,cfg=$('Validate settings').first().json;\nif(p.deliver){\nconst actual=$('Read sheet rows').all(0,-1).map(x=>x.json);\nfor(const {json:e} of $('Classify delivery').all()){\n const rows=actual.filter(x=>x.event_id===e.event_id);\n if(rows.length!==1||Object.keys(e).some(k=>e[k]!==rows[0][k]))throw Error('Unconfirmed delivery record. Check both channels before retrying.');\n}\n}\nconst preview=cfg.mode==='preview'?p.notices:[];\nconst needsReview=p.updates.filter(x=>x.last_issue||['Waiting','Review'].includes(x.state)).length;\nconst outcome=!p.updates.length?'No checks':needsReview===p.updates.length?'Review required':needsReview||p.warnings.length?'Partial':'OK';\nreturn [{json:{outcome,needsReview,mode:cfg.mode,channels:cfg.enabledChannels,captureSummary:$('Capture in batches').all(0,-1).map(x=>x.json.polling).filter(x=>x?.monitor_id),checked:p.updates.length,status:p.updates,warnings:p.warnings,events:p.events.length,snapshots:p.snap.length,modelTokens:p.tokens,slackPreview:preview.filter(n=>n.channel==='slack').map(x=>x.text),emailPreview:preview.filter(n=>n.channel==='email').map(x=>({subject:x.subject,body:x.text})),delivery:p.deliver?$('Classify delivery').all().map(x=>x.json):'Not sent'}}];"
+        "jsCode": "const p=$('Prepare changes').first().json,cfg=$('Validate settings').first().json;\nif(p.deliver){\nconst actual=$('Read sheet rows').all(0,-1).map(x=>x.json);\nfor(const {json:e} of $('Classify delivery').all()){\n const rows=actual.filter(x=>x.event_id===e.event_id);\n if(rows.length!==1||Object.keys(e).some(k=>e[k]!==rows[0][k]))throw Error('Unconfirmed delivery record. Check both channels before retrying.');\n}\n}\nconst preview=cfg.mode==='preview'?p.notices:[];\nconst needsReview=p.updates.filter(x=>x.last_issue||['Waiting','Review'].includes(x.state)).length;\nconst outcome=!p.updates.length?'No checks':needsReview===p.updates.length?'Review required':needsReview||p.warnings.length?'Partial':'OK';\n// Read-only review list for this run. Skip historical re-deliveries and unverified candidates.\n// Compare only ratios already validated by the pricing rules, never an estimated bill.\nconst changes=p.events.filter(e=>e.event==='quota_cut_same_price');\nconst cuts=changes.map(e=>{\n // A reported percentage is rounded. Verify actual usage against the new allowance.\n const threshold=Number.isFinite(e.delta_pct)&&e.delta_pct<0&&e.delta_pct>=-100?Number((100+e.delta_pct).toFixed(2)):null;\n const comparable=Number.isFinite(e.unit_cost_delta_pct)&&e.unit_cost_delta_pct>=0;\n return {\n  monitor:e.monitor_id,competitor:e.competitor,plan:e.plan,billing:e.billing,currency:e.currency,\n  allowanceBefore:e.old_value,allowanceAfter:e.new_value,\n  allowanceChangePct:Number.isFinite(e.delta_pct)?e.delta_pct:null,\n  fullUsageUnitCostChangePct:comparable?e.unit_cost_delta_pct:null,\n  previousUsageThresholdPct:threshold,\n  usageCheck:threshold===null?'Check the new limit directly.':('Compare actual usage against the new allowance. Above about '+threshold+'% of the old allowance, usage may exceed it.'),\n  check:comparable?'Verify full usage and billing terms before updating the comparison.':'Verify the terms manually. A unit-cost comparison is unavailable.',\n  eventId:e.event_id,source:e.pricing_url,\n  priorEvidence:e.prior_evidence,latestEvidence:e.current_evidence\n };\n}).sort((a,b)=>(b.fullUsageUnitCostChangePct??-1)-(a.fullUsageUnitCostChangePct??-1));\nconst allowanceReview={\n count:cuts.length,\n runOutcome:outcome,\n  baselineCount:p.updates.filter(x=>x.state==='Baseline').length,\n basis:'New confirmed cuts at the same price. Ranked by unit-cost increase at full use, not actual spend. Null means unavailable.',\n cuts\n};\nreturn [{json:{outcome,allowanceReview,needsReview,mode:cfg.mode,channels:cfg.enabledChannels,captureSummary:$('Capture in batches').all(0,-1).map(x=>x.json.polling).filter(x=>x?.monitor_id),checked:p.updates.length,status:p.updates,warnings:p.warnings,events:p.events.length,snapshots:p.snap.length,modelTokens:p.tokens,slackPreview:preview.filter(n=>n.channel==='slack').map(x=>x.text),emailPreview:preview.filter(n=>n.channel==='email').map(x=>({subject:x.subject,body:x.text})),delivery:p.deliver?$('Classify delivery').all().map(x=>x.json):'Not sent'}}];"
       },
       "id": "77628b61-2d76-56a4-87f4-bf070e6b4e91",
       "name": "Run summary",
       "position": [
-        2000,
-        1888
+        1440,
+        2240
       ]
     },
     {
       "name": "Create missing tabs",
       "id": "b48837c0-16cb-5f80-b0f9-cd8863a03082",
       "position": [
-        1696,
-        144
+        544,
+        960
       ],
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
@@ -1293,8 +1293,8 @@
       "name": "Insert starter rows",
       "id": "b9e4959c-f87b-5d61-9fa0-cbdabb83255c",
       "position": [
-        1696,
-        304
+        544,
+        1152
       ],
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
@@ -1334,8 +1334,8 @@
       },
       "notes": "Build a bounded request for the next read, write or verification. Only trusted paths can select operations.",
       "position": [
-        2272,
-        944
+        1632,
+        336
       ]
     },
     {
@@ -1347,8 +1347,8 @@
         "jsCode": "const op=$input.first().json,cfg=$('Validate settings').first().json;\nconst status=['monitor_id',...cfg.statusFields],full=[...status,...cfg.snapshotFields];\nconst delivery=['event_id','delivery','slack_delivery','email_delivery'];\nconst keys=new Set();\nreturn op.rows.map(row=>{\n if(!row||typeof row!=='object')throw Error('Invalid sheet input');\n const fields=Object.keys(row);\n if(op.step==='state'){\n  const allowed=fields.length===status.length?status:full;\n  if(fields.length!==allowed.length||allowed.some(k=>!(k in row)))throw Error('Unrecognized state fields');\n }\n if(['claim','delivery'].includes(op.step)&&\n   (fields.length!==delivery.length||delivery.some(k=>!(k in row))))throw Error('Invalid delivery fields');\n if(['events','state','claim','delivery'].includes(op.step)){\n  const key=op.step==='state'?row.monitor_id:row.event_id;\n  if(!key||keys.has(key))throw Error('Missing or repeated row key');\n  keys.add(key);\n }\n return {json:row};\n});"
       },
       "position": [
-        928,
-        1232
+        48,
+        1984
       ]
     },
     {
@@ -1363,8 +1363,8 @@
       },
       "notes": "Outputs from top to bottom: Create, Initialize, Read, Log changes, Update state, Update delivery, Finish",
       "position": [
-        1200,
-        1184
+        272,
+        1904
       ]
     },
     {
@@ -1377,8 +1377,8 @@
       },
       "notes": "Verify every changed row. A failed verification stops the workflow before the next write or notification.",
       "position": [
-        1904,
-        1248
+        864,
+        1536
       ]
     },
     {
@@ -1393,8 +1393,8 @@
       },
       "notes": "Outputs from top to bottom: Next step, Monitor, Compare, Claim, Route alerts, Finish",
       "position": [
-        2064,
-        1344
+        1120,
+        1472
       ]
     },
     {
@@ -1403,8 +1403,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        4496,
-        512
+        3872,
+        144
       ],
       "parameters": {
         "conditions": {
@@ -1433,34 +1433,34 @@
     },
     {
       "id": "c0032bbd-2090-5679-a674-60c2c96cdc85",
-      "name": "Start here",
+      "name": "Start in preview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "parameters": {
         "color": 7,
-        "width": 752,
-        "height": 736,
-        "content": "## 1. Start with a manual run\nPaste the private spreadsheet URL in **Monitor settings**.  \nUse **Check now** to initialize both tabs before scheduling."
+        "width": 1072,
+        "height": 496,
+        "content": "## 1. Start in preview\nPaste the spreadsheet URL in **Monitor settings**, then run **Check now**.\nPublish only after checking the schedule."
       },
       "position": [
-        0,
+        768,
         0
       ]
     },
     {
       "id": "fd810cae-9bb7-539e-b906-d232aa24f91d",
-      "name": "Connect Google Sheets",
+      "name": "Read and save records",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "parameters": {
         "color": 7,
-        "width": 1744,
-        "height": 1632,
-        "content": "## 2. Connect the six Google Sheets nodes\nUse one service account for all six operations.  \nThe workflow reads back saved values before it updates baselines or sends alerts."
+        "width": 704,
+        "height": 1872,
+        "content": "## 2. Read and save records\nUse the same Google service account on all six Sheets nodes.\nKeep the monitor list and change history on separate tabs."
       },
       "position": [
-        784,
-        0
+        0,
+        560
       ]
     },
     {
@@ -1470,77 +1470,77 @@
       "typeVersion": 1,
       "parameters": {
         "color": 7,
-        "width": 2608,
-        "height": 720,
-        "content": "## 3. Capture pricing pages\nPoll pending tasks by ID. A confirmed temporary failure can trigger one extra paid capture.  \nCheck **Run summary** for the stage, codes and task IDs. Enable rendering only for dynamic prices."
+        "width": 2656,
+        "height": 800,
+        "content": "## 3. Capture pricing pages\nConnect both Crawl nodes. Poll unfinished tasks by ID.\nA confirmed temporary capture failure may trigger one paid retry."
       },
       "position": [
-        2560,
+        1904,
         0
       ]
     },
     {
       "id": "e89205e7-23cb-5f3d-a04d-a66cd4fd0b77",
-      "name": "Check evidence and compare plans",
+      "name": "Compare matching plans",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "parameters": {
         "color": 7,
-        "width": 2336,
-        "height": 592,
-        "content": "## 4. Compare verified plans\nSkip model calls when the page fingerprint is unchanged.  \nA price change can still be verified when a quota needs review."
+        "width": 2656,
+        "height": 560,
+        "content": "## 4. Compare matching plans\nAn unchanged page can skip DeepSeek for up to seven days after a complete check.\nReview missing evidence or conflicting billing terms."
       },
       "position": [
-        2624,
-        768
+        1904,
+        864
       ]
     },
     {
       "id": "6618cbf6-788c-5ccf-804b-043e9ec3ed05",
-      "name": "Record changes and review the run",
+      "name": "Verify writes and review cuts",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "parameters": {
         "color": 7,
-        "width": 1888,
-        "height": 496,
-        "content": "## 5. Verify the results\nCheck **Run summary** for saved snapshots, warnings and alert previews.  \nEdit only columns A–G of the State tab. Give each new scope a unique ID."
+        "width": 1072,
+        "height": 1872,
+        "content": "## 6. Verify writes and review cuts\nCheck saved rows before moving on. Inspect **Run summary** below.\nOpen **allowanceReview** for new quota cuts at the same price."
       },
       "position": [
-        1008,
-        1680
+        768,
+        560
       ]
     },
     {
       "id": "d39b0c90-eecc-58aa-a1a2-6acd85ca0584",
-      "name": "Optional notifications",
+      "name": "Record changes and preview alerts",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "parameters": {
         "color": 7,
-        "width": 2016,
-        "height": 752,
-        "content": "## 6. Send optional alerts\nPreview never sends messages. For live delivery, set `channels` and the destinations.  \nConnect credentials and enable the matching Slack or email nodes."
+        "width": 2656,
+        "height": 944,
+        "content": "## 5. Record changes and preview alerts\nPreview writes to Sheets without sending messages. Check event IDs before retrying.\nFor live delivery, configure and enable only the selected senders."
       },
       "position": [
-        2944,
+        1904,
         1488
       ]
     },
     {
       "id": "becc7e86-346d-5ea3-9f73-0ce1a3ed1864",
-      "name": "Workflow overview",
+      "name": "Overview and setup",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "parameters": {
         "color": 1,
         "width": 704,
-        "height": 480,
-        "content": "### How it works\n\nRun **Check now** or publish for daily checks at 08:00 in Asia/Shanghai. Nstdata Crawl reads public pricing pages. DeepSeek extracts prices and allowances. The workflow checks the evidence and compares verified plans with the last snapshot in Google Sheets. A lower quota can trigger a change even if the price stays the same.\n\n### Setup\n\n1. Install **Nstdata Crawl** (0.3.0 or later). Connect the same API credential to both Crawl nodes in section 3. Select a DeepSeek credential in **Extract plans with DeepSeek**.\n2. Enable the Google Sheets and Drive APIs. Share a blank private spreadsheet with your Google service account as Editor. Assign that credential to all six Sheets nodes in section 2.\n3. Paste the spreadsheet URL or ID into **Monitor settings**. Keep `mode` set to `preview`. Run **Check now** to create both tabs and check CurrencyBeacon and Open Exchange Rates. Crawl and DeepSeek may charge for this test. Preview writes to Sheets without sending alerts.\n4. Open **Run summary**. Look for a baseline in `PriceWatch_State` or check `last_issue`. The first snapshot records no change. Later runs add verified differences to `PriceWatch_Changes`.\n\n### Customization\n\nDisable both example rows. Add one public HTTPS URL per row with a unique ID. Use column E for JavaScript rendering. Turn off **retryFailedCapture** to avoid a second paid attempt. Check the timezone before scheduling. Configure your chosen alert channel before switching to live mode."
+        "height": 496,
+        "content": "### How it works\nPricing teams can check subscription pages manually or daily. Crawl reads each page. DeepSeek extracts plans for comparison with saved evidence. A cut from 100 to 80 units at the same price raises the cost per included unit by 25% at full use. Open **Run summary** in section 6 to review changes and gaps.\n\n### Setup\n1. Install **Nstdata Crawl** (tested on 0.4.0). Connect both Crawl nodes in section 3 and a DeepSeek credential for **deepseek-flash** in section 4.\n2. Enable Google Sheets and Drive APIs. Share a blank spreadsheet with your Google service account as Editor. Select it on all six Sheets nodes in section 2.\n3. Paste the URL into **Monitor settings**. Run **Check now** in preview. This writes two tabs and checks two public examples. API usage may cost money. No alerts are sent.\n4. Check **PriceWatch_State** for a baseline or read **last_issue**. A blocked page or incomplete offer can require review.\n\n### Customization\nDisable the samples. Add a new ID per public HTTPS page. Set column E to **yes** for JavaScript. Review the daily 08:00 Asia/Shanghai schedule before publishing."
       },
       "position": [
-        -752,
-        -64
+        0,
+        0
       ]
     }
   ],

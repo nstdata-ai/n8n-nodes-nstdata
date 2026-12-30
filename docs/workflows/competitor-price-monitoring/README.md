@@ -12,6 +12,20 @@ Start with a blank, private Google spreadsheet. The first manual run creates two
 
 If one site fails, the other can still establish its baseline. See `captureSummary` for task IDs, stages, error codes and retry history. The default settings allow one additional, potentially billable capture after a confirmed temporary failure. [Check the retry and recovery rules](IMPORT.md#retries-and-diagnostics)
 
+[Download the V7.5 workflow JSON](https://raw.githubusercontent.com/nstdata-ai/n8n-nodes-nstdata/main/docs/workflows/competitor-price-monitoring/monitor-prices-and-quotas.json) · [View the full workflow map](workflow.png)
+
+![Six sections and return paths in V7.5](workflow.png)
+
+## Estimate when usage would exceed the new allowance
+
+In section 6, open **Run summary → allowanceReview → cuts**. The list includes new `quota_cut_same_price` events from this run. It excludes historical redelivery, price increases and free-standing allowance changes with an unconfirmed price. The list is sorted by `fullUsageUnitCostChangePct` where available.
+
+For example, a monthly allowance that falls from 62,500 to 50,000 at $10 per month is 20% smaller. Each included request costs 25% more at full usage. The old usage threshold, `previousUsageThresholdPct`, is 80%. Someone using 55,000 requests a month would now exceed the allowance by 5,000. This example uses simulated historical values.
+
+Check the two evidence fields and follow `source`. The threshold is approximate. Compare actual usage with the new limit. A null metric means no comparable ratio was available. Always check `outcome`, `needsReview` and `warnings`. A baseline, an incomplete check and no changes can all produce an empty list. `outcome` describes monitoring. Check `delivery` separately for the status of each alert.
+
+[See a two-plan example and its expected output](IMPORT.md#worked-example-with-two-monthly-plans)
+
 ## What gets flagged
 
 These examples use fictional values for the same plan, currency and billing period.
@@ -59,4 +73,4 @@ Regional pricing, monthly and annual toggles, hidden tiers, promotions and usage
 
 Use pages you have permission to monitor. Nstdata receives URLs and rendering options. DeepSeek receives selected page text, scope and market. Sheets stores task IDs, snapshots and evidence. Messages may include a private sheet link. Limit edit access and keep keys in n8n Credentials.
 
-V7.4 was tested on self-hosted n8n 2.47.4 with Nstdata Crawl 0.4.0 and `deepseek-flash`. The [setup guide](IMPORT.md) covers credentials, the first two runs, recovery and optional scheduling.
+V7.5 was tested on self-hosted n8n 2.47.4 with Nstdata Crawl 0.4.0 and `deepseek-flash`. The [setup guide](IMPORT.md) covers credentials, the first two runs, recovery and optional scheduling.

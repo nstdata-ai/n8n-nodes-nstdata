@@ -4,16 +4,36 @@
 
 [工作流介绍](README.zh-CN.md) · [工作流 JSON](monitor-prices-and-quotas.json) · [监测表模板](State.csv) · [变化记录表模板](Changes.csv)
 
-在 GitHub 打开工作流 JSON，点击 **Download raw file** 保存到本地。正常情况下只需下载 JSON。两个 CSV 供手动建表或恢复时使用。建议用空白的私有表格完成前两次测试。
+在 GitHub 打开 [V7.5 工作流 JSON](monitor-prices-and-quotas.json)，点击 **Download raw file** 保存到本地。首次导入只需这份 JSON。两个 CSV 供手动建表或恢复时使用。建议用空白的私有表格完成前两次测试。
+
+[查看六个分区及连线](workflow.png)
 
 ## 首次导入
 
-1. 请实例管理员安装 [Nstdata Crawl](https://n8n.io/integrations/nstdata-crawl/)，本次测试使用 0.4.0，包名为 `@nstdata-ai/n8n-nodes-nstdata`。在管理凭据的 n8n 项目中新建空白工作流，点击右上角 **… → Import from File**，选择 [JSON](monitor-prices-and-quotas.json)。画布包含 43 个执行节点、1 张黄色总览和 6 张白色分区便签。从第 1 区手动运行，在第 5 区查看 **Run summary**。预览时保持第 6 区的发送节点禁用，暂不发布。[n8n 导入说明](https://docs.n8n.io/workflows/export-import/)
+1. 请实例管理员按[官方安装指南](https://docs.n8n.io/integrations/community-nodes/installation/verified-install/)安装 [Nstdata Crawl](https://n8n.io/integrations/nstdata-crawl/)，本次测试使用 0.4.0，包名为 `@nstdata-ai/n8n-nodes-nstdata`。在管理凭据的 n8n 项目中新建空白工作流，点击右上角 **… → Import from File**，选择 [JSON](monitor-prices-and-quotas.json)。画布包含 43 个执行节点、1 张黄色总览和 6 张白色分区便签。从第 1 区手动运行，在第 6 区查看 **Run summary**。预览时保持第 5 区的发送节点禁用，暂不发布。[n8n 导入说明](https://docs.n8n.io/workflows/export-import/)
 2. 在 n8n 凭据管理中分别保存[已开通 Crawl 的 Nstdata API 密钥](https://app.nstdata.io/)、[DeepSeek](https://docs.n8n.io/integrations/builtin/credentials/deepseek/) 和 [Google 服务账号](https://docs.n8n.io/integrations/builtin/credentials/google/service-account/)。Google 项目需启用 Sheets API 和 Drive API，把一张空白私有表格以编辑者权限分享给该服务账号。
 3. 两个 Crawl 节点选同一份 Nstdata 凭据，**Extract plans with DeepSeek** 选择 DeepSeek 凭据，模型使用 `deepseek-flash`。在画布第 2 区纵向排列的 6 个 Google Sheets 节点里选择同一份服务账号凭据。若编辑器没有自动匹配，在未绑定的节点分别选择。预览无需 Slack 或邮箱账号。
 4. 在 **Monitor settings** 的 `spreadsheetId` 粘贴完整 Google 表格链接或 ID，保留 `preview`。点 **Check now**。首次会建立 `PriceWatch_State` 和 `PriceWatch_Changes`，仅在两张表都是新建时写入示例。默认抓取 [CurrencyBeacon](https://currencybeacon.com/pricing) 和 [Open Exchange Rates](https://openexchangerates.org/signup) 的公开定价页，预览也会产生 API 用量并写表。
 5. 查看 **Run summary** 与状态表的 `state`、`last_issue`、`summary`。首次正常结果为两行 `Baseline`，`outcome` 为 `OK`，变化表只有初始化标记 `_setup`。第二次执行时，价格和额度都没变就不应新增事件。即使价格不变，页面内容改变仍可能触发模型。
 6. 如初始化因网络中断而缺列或只建好一个页签，保留历史数据，换两个全新页签名再手动运行。也可在 Google Sheets 中选择 **文件 → 导入 → 上传 → 插入新的工作表**，将 [State.csv](State.csv) 与 [Changes.csv](Changes.csv) 分别导入同一文档的两个新页签，在设置里填入对应名称。定时运行不会自动建立页签。
+
+## Monitor settings 参数表
+
+第一次预览时，这个节点只需填写表格地址。Google、Crawl 和 DeepSeek 凭据分别在对应节点选择。
+
+| 字段 | 默认值和作用 |
+| --- | --- |
+| `spreadsheetId` | 填入空白私有表格的完整网址或 ID。 |
+| `monitorTab`、`changeTab` | `PriceWatch_State` 保存监测状态，`PriceWatch_Changes` 保存变更事件。两个名称要不同，首次自动填入示例需两个页签均为新建。 |
+| `mode`、`channels` | 默认 `preview` 预览，`off` 关闭通知，`live` 请求实发。渠道可选 `slack`、`email` 或默认的 `both`。 |
+| `slackChannelId` | 仅实发 Slack 时填写接收频道 ID。 |
+| `emailFrom`、`emailTo` | 仅实发邮件时填一位已授权的发件人和一位收件人。 |
+| `batchSize` | 每批页面数量，默认 4，可选 1～4。 |
+| `firstPollSeconds` | 提交新任务后首次查询前等待的秒数，默认 4，可选 1～15。 |
+| `maxPolls` | 每批最多查询轮次，默认 7，可选 1～10。到达时间限制可能提前结束。 |
+| `retryFailedCapture` | 默认 `true`。若要避免临时抓取失败后再次付费抓取，设为 `false`。 |
+
+第 2 区负责读取和写入两个页签，第 6 区核验写入结果并决定下一步。一次运行可能多次返回这两区，最后在第 6 区下方的 **Run summary** 查看结果。
 
 ## 开启 JavaScript 渲染
 
@@ -83,6 +103,31 @@
 - **Waiting** 表示任务仍在运行或暂时无法读取结果，后续运行可按任务编号续查。提交未确认时先核对 Crawl 记录。
 - **Changes** 记录新旧值、证据与网址。`quota_cut_same_price` 表示同价减量。核对币种、按月或按年付费、计价单位以及额度重置周期。套餐改名、币种和计费条件不清时需复核。
 - 页面指纹与完整快照相同、验证未满 7 天时可跳过模型。促销、动态页面和只展示部分信息都会影响覆盖范围。
+
+## 计算新额度对应的用量临界点
+
+打开第 6 区的 **Run summary → allowanceReview → cuts**。清单只收录本轮新增、已确认的同价减量事件，按用满额度时的单位成本涨幅排序，缺少可比数字的项目排在后面。旧通知重发、单独涨价、价格无法比较的额度变动都不会进入这份清单。
+
+假设月费一直是 10 美元，月额度从 62,500 次降到 50,000 次。额度减少 20%，满额使用时每次请求的成本上升 25%。过去使用率超过 80% 的客户可能受影响。原来每月使用 55,000 次的客户，现在会超出新额度 5,000 次。这个例子的历史值由测试构造。
+
+- `previousUsageThresholdPct` 是新额度相当于原额度的大致百分比。实际判断应核对客户用量和新上限。
+- `fullUsageUnitCostChangePct` 假设前后都用满额度。实际账单还取决于用量和超额收费。缺少可比数据时对应数值为 null。
+- `priorEvidence`、`latestEvidence` 和 `source` 用于复查历史证据、当前原文和定价页。按 `eventId` 在变化表中查找同一条记录。
+
+清单为空时，先看 `outcome`、`needsReview` 和 `warnings`。首次建档、没有变化和证据不足都可能出现空清单。监测成功时，仍需单独检查 `delivery` 才能确认通知状态。
+
+### 双套餐对照示例
+
+以下为模拟条款，用于核对网页证据与模型结果一致时的判断。实际示例网站可能一直不调价。
+
+| 套餐 | 首次记录 | 第二次记录 | 预期结果 |
+| --- | --- | --- | --- |
+| Starter | 每月 10 美元含 100 次请求 | 每月 10 美元含 80 次请求 | 1 条 `quota_cut_same_price` 事件 |
+| Team | 每月 50 美元含 1,000 次请求 | 每月 50 美元含 1,000 次请求 | 0 条事件 |
+
+打开 **Run summary → allowanceReview → cuts**。Starter 的 `allowanceChangePct` 为 −20，`fullUsageUnitCostChangePct` 为 25，`previousUsageThresholdPct` 为 80。第三次读取相同条款时不应新增事件。
+
+需要自行复现时，可用自己管理的公开测试页。分别用两个标题展示套餐名，每个标题下分行写月费和额度，例如 `$10/month` 与 `100 API requests`。正文至少保留 150 个可读字符。使用独立测试表，G 列填入 `Monthly API cards. Expected plans: Starter, Team`。保持预览模式，在首次建档后只修改测试页上 Starter 的额度，网址和监测 ID 保持不变。等 Crawl 能读取到新正文后复跑，对照前后两条证据。
 
 ## 通知和定时
 

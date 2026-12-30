@@ -12,6 +12,24 @@
 
 如果一页失败，另一页仍可单独建立基线。打开 `captureSummary` 查看任务 ID、失败阶段、错误码及重试记录。默认仅对明确失败且符合条件的任务补抓一次，可能额外计费。[查看重试规则和恢复步骤](IMPORT.zh-CN.md#重试与错误排查)
 
+[下载 V7.5 工作流 JSON](https://raw.githubusercontent.com/nstdata-ai/n8n-nodes-nstdata/main/docs/workflows/competitor-price-monitoring/monitor-prices-and-quotas.json) · [查看完整工作流图](workflow.png)
+
+![V7.5 六个功能分区及真实连接示意图](workflow.png)
+
+## 计算新额度对应的用量临界点
+
+打开第 6 区的 **Run summary → allowanceReview → cuts**。清单只收录本轮新增、已确认的同价减量事件，按用满额度时的单位成本涨幅排序，缺少可比数字的项目排在后面。旧通知重发、单独涨价、价格无法比较的额度变动都不会进入这份清单。
+
+假设月费一直是 10 美元，月额度从 62,500 次降到 50,000 次。额度减少 20%，满额使用时每次请求的成本上升 25%。过去使用率超过 80% 的客户可能受影响。原来每月使用 55,000 次的客户，现在会超出新额度 5,000 次。这个例子的历史值由测试构造。
+
+- `previousUsageThresholdPct` 是新额度相当于原额度的大致百分比。实际判断应核对客户用量和新上限。
+- `fullUsageUnitCostChangePct` 假设前后都用满额度。实际账单还取决于用量和超额收费。缺少可比数据时对应数值为 null。
+- `priorEvidence`、`latestEvidence` 和 `source` 用于复查历史证据、当前原文和定价页。按 `eventId` 在变化表中查找同一条记录。
+
+清单为空时，先看 `outcome`、`needsReview` 和 `warnings`。首次建档、没有变化和证据不足都可能出现空清单。监测成功时，仍需单独检查 `delivery` 才能确认通知状态。
+
+[双套餐示例和预期输出](IMPORT.zh-CN.md#双套餐对照示例)
+
 ## 哪些变化值得关注
 
 以下为虚构示例。比较时需要先确认套餐、币种和计费周期是否一致。
@@ -59,4 +77,4 @@ flowchart TD
 
 仅监测获准采集的公开页面。Nstdata 接收网址和渲染选项，DeepSeek 接收筛选后的页面片段、监测范围与市场信息，Google Sheets 保存任务编号、快照和证据。消息中可能包含私有表格链接。请限制表格编辑权限，密钥只保存在 n8n 凭据中。
 
-V7.4 使用自托管 n8n 2.47.4、Nstdata Crawl 0.4.0 和 `deepseek-flash` 测试。[导入教程](IMPORT.zh-CN.md) 包含凭据配置、前两次运行检查、初始化恢复和定时设置。
+V7.5 使用自托管 n8n 2.47.4、Nstdata Crawl 0.4.0 和 `deepseek-flash` 测试。[导入教程](IMPORT.zh-CN.md) 包含凭据配置、前两次运行检查、初始化恢复和定时设置。
