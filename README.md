@@ -135,6 +135,12 @@ Track public pricing pages in Google Sheets. Nstdata Crawl collects the pages an
 
 [Workflow overview](https://github.com/nstdata-ai/n8n-nodes-nstdata/blob/main/docs/workflows/competitor-price-monitoring/README.md) · [Import and test](https://github.com/nstdata-ai/n8n-nodes-nstdata/blob/main/docs/workflows/competitor-price-monitoring/IMPORT.md) · [简体中文](https://github.com/nstdata-ai/n8n-nodes-nstdata/blob/main/docs/workflows/competitor-price-monitoring/README.zh-CN.md) · [Download workflow JSON](https://github.com/nstdata-ai/n8n-nodes-nstdata/raw/refs/heads/main/docs/workflows/competitor-price-monitoring/monitor-prices-and-quotas.json)
 
+## Example workflow · Check ad prices and billing by country
+
+Compare subscription ads with their public landing pages before launch. The workflow checks regional evidence, flags conflicting prices or billing terms and exports a CSV. Try six offline examples without credentials before connecting Nstdata Crawl and DeepSeek.
+
+[Workflow and examples](https://github.com/nstdata-ai/n8n-nodes-nstdata/blob/main/docs/workflows/ad-landing-page-check/README.md) · [Import and test](https://github.com/nstdata-ai/n8n-nodes-nstdata/blob/main/docs/workflows/ad-landing-page-check/IMPORT.md) · [简体中文](https://github.com/nstdata-ai/n8n-nodes-nstdata/blob/main/docs/workflows/ad-landing-page-check/README.zh-CN.md) · [Download workflow JSON](https://raw.githubusercontent.com/nstdata-ai/n8n-nodes-nstdata/main/docs/workflows/ad-landing-page-check/verify-ad-offers-by-market.json)
+
 ## Example workflow · Daily coffee digest
 
 The workflow selects up to three available 12 oz coffees from Counter Culture Coffee, reads their product pages with Nstdata Crawl, and emails a digest with product images, prices, and an HTML attachment. The template uses Chinese node labels.
