@@ -141,6 +141,12 @@ Compare subscription ads with their public landing pages before launch. The work
 
 [Workflow and examples](https://github.com/nstdata-ai/n8n-nodes-nstdata/blob/main/docs/workflows/ad-landing-page-check/README.md) · [Import and test](https://github.com/nstdata-ai/n8n-nodes-nstdata/blob/main/docs/workflows/ad-landing-page-check/IMPORT.md) · [简体中文](https://github.com/nstdata-ai/n8n-nodes-nstdata/blob/main/docs/workflows/ad-landing-page-check/README.zh-CN.md) · [Download workflow JSON](https://raw.githubusercontent.com/nstdata-ai/n8n-nodes-nstdata/main/docs/workflows/ad-landing-page-check/verify-ad-offers-by-market.json)
 
+## Example workflow · Audit product redirects after a store migration
+
+A product link can return HTTP 200 for the wrong item. Check the main SKU against a migration map, then review which old links to fix and which to protect when several links lead to the same page. The offline demo includes a wrong SKU that appears in a recommendation.
+
+[Workflow and examples](https://github.com/nstdata-ai/n8n-nodes-nstdata/blob/main/docs/workflows/product-redirect-audit/README.md) · [Import and test](https://github.com/nstdata-ai/n8n-nodes-nstdata/blob/main/docs/workflows/product-redirect-audit/IMPORT.md) · [简体中文](https://github.com/nstdata-ai/n8n-nodes-nstdata/blob/main/docs/workflows/product-redirect-audit/README.zh-CN.md) · [Download workflow JSON](https://raw.githubusercontent.com/nstdata-ai/n8n-nodes-nstdata/main/docs/workflows/product-redirect-audit/audit-product-redirects.json)
+
 ## Example workflow · Daily coffee digest
 
 The workflow selects up to three available 12 oz coffees from Counter Culture Coffee, reads their product pages with Nstdata Crawl, and emails a digest with product images, prices, and an HTML attachment. The template uses Chinese node labels.

@@ -129,6 +129,12 @@ sh scripts/install-local.sh downloads/nstdata-ai-n8n-nodes-nstdata-0.4.0.tgz "$H
 
 [工作流与评分说明](docs/workflows/b2b-lead-qualification/README.zh-CN.md) · [中文导入教程](docs/workflows/b2b-lead-qualification/IMPORT.zh-CN.md) · [工作流 JSON](docs/workflows/b2b-lead-qualification/nstdata-b2b-google-sheets-v8.json)
 
+## 示例工作流 · 网站迁移后的商品错跳检测
+
+旧链接即使返回 HTTP 200，也可能跳到错误商品。用迁移前的货号核对主商品，排除推荐区干扰。多个入口共用一个落地页时，按组列出需要修改和应该保留的链接。安装节点后无需凭据即可运行离线演示。
+
+[工作流介绍](https://github.com/nstdata-ai/n8n-nodes-nstdata/blob/main/docs/workflows/product-redirect-audit/README.zh-CN.md) · [导入和复测](https://github.com/nstdata-ai/n8n-nodes-nstdata/blob/main/docs/workflows/product-redirect-audit/IMPORT.zh-CN.md) · [下载工作流 JSON](https://raw.githubusercontent.com/nstdata-ai/n8n-nodes-nstdata/main/docs/workflows/product-redirect-audit/audit-product-redirects.json)
+
 ## 示例工作流 · 每日咖啡晨报
 
 这份工作流从 Counter Culture Coffee 的目录选出最多三款有 12 oz 规格在售的咖啡，用 Nstdata Crawl 读取商品页，再把商品图片、价格和简报发到邮箱，邮件附带完整的 HTML 文件。

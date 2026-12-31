@@ -1,0 +1,851 @@
+{
+  "name": "Audit product redirects and SKU changes after migration with Nstdata Crawl",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "9f942ca0-7f9b-57bd-949e-2555ebe8c7fd",
+      "name": "Run audit",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        80,
+        1088
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d94942e2-49d1-55c9-af12-5084ba3af59b",
+              "name": "mode",
+              "value": "demo",
+              "type": "string"
+            },
+            {
+              "id": "760d56e7-c67f-5d08-9458-349fa6eda34c",
+              "name": "publicFallback",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "5d52d910-19bb-5b55-9cd2-9af8738771ac",
+              "name": "onlyIds",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "224654c7-4963-5ae2-b0d9-2dc2262249aa",
+              "name": "repairDemo",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "c1b2710b-b55d-5458-87d3-766fcb92badb",
+              "name": "approvedHosts",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "b165dc71-b3cf-581c-89c6-cce5762cd174",
+              "name": "catalogCsv",
+              "value": "id,old_url,expected_id,approved_id\nR01,https://old.example/products/123,SKU123,\nR02,https://old.example/products/124,SKU124,SKU244",
+              "type": "string"
+            },
+            {
+              "id": "bd4813cd-a600-5e99-b780-86926a415bbf",
+              "name": "renderJS",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "0af4b940-53ae-5e3c-b35d-250561d11940",
+              "name": "waitForSelector",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "38e177fb-7465-534b-9b62-39ea58cb6dc4",
+      "name": "Audit settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        336,
+        1088
+      ],
+      "notes": "Use demo or live. In live, paste 1–20 rows including the exact header. id is a unique row key. old_url is the old public HTTPS link. expected_id is the original product code. approved_id is one optional approved replacement. Match the visible SKU, preserving case and leading zeros. Plain h1, body, html and * selectors are ignored to avoid generic waits. Allow both old and destination hostnames. onlyIds accepts comma-separated row keys."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Manual, trusted inputs only. Check each hop before any local HTTP request.\nfunction validHost(h){\n return h.length<254&&/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/.test(h)&&!/(?:^|\\.)(?:internal|localhost|test|local|onion|invalid|lan|home|arpa|nip\\.io|sslip\\.io|localtest\\.me)$/.test(h);\n}\nfunction address(input,source,allowed){\n let u=String(input||'').trim().split('#')[0];\n if(!u||u.length>1400||/[\\x00-\\x20\\x7f\\\\<>\"`]|%(?:0a|0d|00|5c)/i.test(u))return '';\n if(source&&!/^https:\\/\\//i.test(u)){\n  const origin=source.match(/^https:\\/\\/[^/]+/)[0],path=source.split('?')[0];\n  if(/^[a-z][\\w+.-]*:/i.test(u))return '';\n  u=u.startsWith('//')?'https:'+u:u[0]==='/'?origin+u:u[0]==='?'?path+u:path.slice(0,path.lastIndexOf('/')+1)+u;\n }\n const parts=u.match(/^https:\\/\\/([a-z0-9.-]+)(\\/[^?]*)?(\\?.*)?$/i);\n if(!parts||!allowed.includes(parts[1].toLowerCase()))return '';\n const query=parts[3]||'';\n if(query&&query.slice(1).split('&').some(s=>!/^(?:sku|variant|id|pid|product|product_id|item|lang|locale|color|size|v|ref|page|currency|country)=[\\w.%~-]{1,96}$/i.test(s)))return '';\n const result=[];\n for(const part of (parts[2]||'/').slice(1).split('/')){\n  if(part==='..'){result.pop();continue;}\n  if(part!=='.')result.push(part);\n }\n return 'https://'+parts[1].toLowerCase()+'/'+result.join('/')+query;\n}\n\n// A fixed CSV schema avoids evaluating user-supplied matching rules.\nconst p=$input.first().json;\nconst text=k=>String(p[k]??'').trim();\nconst mode=text('mode').toLowerCase();\nif(!['demo','live'].includes(mode))throw Error('Select demo or live in Audit settings.');\nconst demo=mode==='demo';\nconst raw=demo?[\n 'id,old_url,expected_id,approved_id',\n 'A01,https://old.example/item/101,A101,',\n 'A02,https://old.example/item/102,A102,',\n 'A03,https://old.example/item/103,A103,',\n 'A04,https://old.example/item/104,A104,',\n 'A05,https://old.example/item/105,A105,B205',\n 'A06,https://old.example/item/106,A106,',\n 'A07,https://old.example/item/107,A107,',\n 'A08,https://old.example/item/108,,',\n 'A09,https://old.example/item/109,A109,'\n].join('\\n'):text('catalogCsv').replace(/^\\uFEFF/,'');\nconst list=s=>[...new Set(s.split(/[\\s,]+/).filter(Boolean))];\nconst hosts=demo?['old.example','shop.example']:list(text('approvedHosts').toLowerCase());\nif(!hosts.length || hosts.length>20 || hosts.some(h=>!validHost(h)||(!demo&&h.endsWith('.example'))))throw Error('Enter exact approved public hostnames, separated by commas. Include redirect hosts.');\nif(!raw||raw.length>40000)throw Error('Paste a public migration CSV into catalogCsv. Maximum 40,000 characters.');\nfunction parse(line){\n const fields=[]; let cell='',quote=false,closed=false;\n for(let i=0;i<line.length;i++){\n  const c=line[i];\n  if(quote&&c==='\"'&&line[i+1]==='\"'){cell+='\"';i++;continue;}\n  if(quote&&c==='\"'){quote=false;closed=true;continue;}\n  if(quote){cell+=c;continue;}\n  if(c===','){fields.push(cell.trim());cell='';closed=false;continue;}\n  if(closed&&c!==' ')throw Error('Unexpected characters after a quoted CSV field.');\n  if(c==='\"'){if(cell.trim())throw Error('Invalid CSV quote.');quote=true;continue;}\n  cell+=c;\n }\n if(quote)throw Error('Use one complete CSV record per line.');\n return [...fields,cell.trim()];\n}\nconst lines=raw.split(/\\r?\\n/).filter(s=>s.trim());\nif(parse(lines.shift()||'').join(',')!=='id,old_url,expected_id,approved_id')throw Error('Use this header: id,old_url,expected_id,approved_id');\nif(!lines.length||lines.length>20)throw Error('Include 1 to 20 product rows per batch.');\nconst ids=new Set(),only=list(text('onlyIds'));\nconst rows=lines.map((line,i)=>{\n const f=parse(line),[id,old,expected,approved]=f;\n if(f.length!==4||!/^\\w[\\w.-]{0,48}$/.test(id)||ids.has(id))throw Error('Check the four columns and unique row ID at line '+(i+2)+'.');\n ids.add(id);\n const good=s=>!s||/^[a-z0-9][a-z0-9_.:/-]{0,79}$/i.test(s);\n if(!good(expected)||!good(approved)||(!expected&&approved))throw Error('Check product identifiers at line '+(i+2)+'.');\n const url=address(old,'',hosts);\n if(!url)throw Error('Check the public HTTPS URL, query and approvedHosts at line '+(i+2)+'.');\n return {id,old:url,expected,approved,url,path:[],issue:''};\n}).filter(r=>!only.length||only.includes(r.id));\nif(!rows.length||only.some(id=>!ids.has(id)))throw Error('Unknown onlyIds. Use exact row IDs or clear the field.');\nconst render=p.renderJS===true, requested=render?text('waitForSelector'):'';\nconst skipSelector=/^(?:h1|body|html|\\*)$/i.test(requested);\nconst waitFor=skipSelector?'':requested;\nif(waitFor.length>100)throw Error('Use a shorter CSS selector.');\nreturn [{json:{mode,rows,hosts,publicFallback:p.publicFallback===true,render,waitFor,skipSelector,repair:demo&&p.repairDemo===true,round:0}}];\n"
+      },
+      "id": "2d0ba19e-1cc7-50eb-834c-ddfcf6c34319",
+      "name": "Validate migration map",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        592,
+        1088
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5afd4330-e42f-5d04-93a4-63fb2c874aeb",
+              "leftValue": "={{ $json.mode === 'live' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a6bc5f7c-5d80-58df-a428-e7f27e4952ac",
+      "name": "Live audit?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        848,
+        1088
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const batch=$input.first().json;\nconst pending=[...new Set(batch.rows.filter(r=>!r.done).map(r=>r.url))];\nreturn pending.map((url,i)=>({json:i?{url}:{url,batch}}));\n"
+      },
+      "id": "b472a0aa-e647-52b5-a65e-08b659808b24",
+      "name": "List next requests",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "batching": {
+            "batch": {
+              "batchSize": 3,
+              "batchInterval": 480
+            }
+          },
+          "timeout": 22000
+        }
+      },
+      "id": "152b9b5d-6585-5ee0-be61-60bdf3c0b436",
+      "name": "Check one hop",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1460,
+        304
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Manual, trusted inputs only. Check each hop before any local HTTP request.\nfunction validHost(h){\n return h.length<254&&/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/.test(h)&&!/(?:^|\\.)(?:internal|localhost|test|local|onion|invalid|lan|home|arpa|nip\\.io|sslip\\.io|localtest\\.me)$/.test(h);\n}\nfunction address(input,source,allowed){\n let u=String(input||'').trim().split('#')[0];\n if(!u||u.length>1400||/[\\x00-\\x20\\x7f\\\\<>\"`]|%(?:0a|0d|00|5c)/i.test(u))return '';\n if(source&&!/^https:\\/\\//i.test(u)){\n  const origin=source.match(/^https:\\/\\/[^/]+/)[0],path=source.split('?')[0];\n  if(/^[a-z][\\w+.-]*:/i.test(u))return '';\n  u=u.startsWith('//')?'https:'+u:u[0]==='/'?origin+u:u[0]==='?'?path+u:path.slice(0,path.lastIndexOf('/')+1)+u;\n }\n const parts=u.match(/^https:\\/\\/([a-z0-9.-]+)(\\/[^?]*)?(\\?.*)?$/i);\n if(!parts||!allowed.includes(parts[1].toLowerCase()))return '';\n const query=parts[3]||'';\n if(query&&query.slice(1).split('&').some(s=>!/^(?:sku|variant|id|pid|product|product_id|item|lang|locale|color|size|v|ref|page|currency|country)=[\\w.%~-]{1,96}$/i.test(s)))return '';\n const result=[];\n for(const part of (parts[2]||'/').slice(1).split('/')){\n  if(part==='..'){result.pop();continue;}\n  if(part!=='.')result.push(part);\n }\n return 'https://'+parts[1].toLowerCase()+'/'+result.join('/')+query;\n}\n\n// Read only product records, never a search ItemList or an arbitrary SKU elsewhere in HTML.\nconst key=s=>String(s||'').toLowerCase().replace(/&amp;/g,'and').replace(/&/g,'and').replace(/[^a-z0-9]+/g,'');\nfunction products(html){\n const records=new Map();\n function put(x,parent){\n  const id=String(x?.sku??'').trim();\n  if(!/^[a-z0-9][a-z0-9_.:/-]{0,79}$/i.test(id))return;\n  const name=String(parent?.name||x.name||'').slice(0,250);\n  records.set(id,{id,name,mpn:String(x.mpn||''),group:!!parent,multi:Array.isArray(x.offers)&&x.offers.length>1});\n }\n for(const m of html.matchAll(/<script\\b[^>]*\\btype\\s*=\\s*[\"']application\\/ld\\+json[\"'][^>]*>([\\s\\S]*?)<\\/script\\s*>/gi)){\n  let obj;try{obj=JSON.parse(m[1])}catch{continue}\n  const nodes=Array.isArray(obj)?obj:(Array.isArray(obj?.['@graph'])?obj['@graph']:[obj]);\n  for(const x of nodes){\n   const types=[x?.['@type']].flat().map(t=>String(t).split('/').pop());\n   if(types.includes('Product'))put(x,null);\n   if(types.includes('ProductGroup')&&Array.isArray(x.hasVariant))\n    for(const v of x.hasVariant)if(v?.['@type']==='Product')put(v,x);\n  }\n }\n return [...records.values()];\n}\n// Some storefronts expose the primary SKU as a product attribute instead of JSON-LD.\nfunction attributeSku(html){\n const ids=new Set([...html.matchAll(/\"product_attributes\"\\s*:\\s*\\{\\s*\"sku\"\\s*:\\s*\"([\\w.:/-]{1,80})\"/gi)].map(m=>m[1]));\n return ids.size===1?[...ids][0]:'';\n}\n\n// Derive a backup from the product itself, without reading the catalog or recommendation links.\nfunction primaryBackup(sample,plain,heads,records,att){\n const text=s=>s.replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&#39;/g,\"'\").replace(/&#40;/g,'(').replace(/&#41;/g,')').replace(/\\s+/g,' ').trim();\n const lines=[...new Set(heads.map(h=>text(h[1])))];\n const one=records.length===1&&!records[0].multi&&!records[0].group;\n const rec=records[0],id=rec?.id||att;\n if(!id||att&&att!==id)return;\n const names=lines.filter(t=>key(t).length>=5&&key(t)===key(rec?.name));\n const head=names.length===1?names[0]:lines.length===1?lines[0]:'';\n const visible=text(plain);\n if(/\\bnone selected\\b|\\bchoose a variant\\b|\\bselect a variant\\b/i.test(visible))return;\n const other=sample.replace(/<script\\b[^>]*application\\/ld\\+json[^>]*>[\\s\\S]*?<\\/script\\s*>/gi,'');\n const codes=new Set([...other.matchAll(/\"sku\"\\s*:\\s*\"([\\w.:/-]{1,80})\"/gi)].map(m=>m[1]));\n const unique=codes.size===1&&codes.has(id);\n const productTags=new Set([...plain.matchAll(/<[^>]*\\bclass=[\"'][^\"']*\\bproduct-sku\\b[^\"']*[\"'][^>]*>\\s*SKU:\\s*([\\w.:/-]{1,80})\\s*</gi)].map(m=>m[1]));\n const printed=new Set([...visible.matchAll(/\\bSKU\\s*[:#]\\s*([\\w.:/-]{1,80})(?=\\s|$)/gi)].map(m=>m[1]));\n if(printed.size>1||printed.size===1&&!printed.has(id))return;\n if(productTags.size>1||productTags.size===1&&!productTags.has(id))return;\n if(!heads.length&&one&&rec.mpn===id&&rec.name.length>=10&&plain.split(/<[^>]+>/).filter(s=>s.trim()===rec.name).length===1){\n  const store=new Set([...other.matchAll(/\\bthirdpartySkuCode\\s*:\\s*\"([\\w.:/-]+)\"/g)].map(m=>m[1]));\n  if(store.size===1&&store.has(id))return {head:rec.name.slice(0,135),id,proof:'Unique product name + store SKU + SKU and MPN in JSON-LD'};\n }\n if(head.length<5||head.length>200||/captcha|not found|login required|^404|access denied|just a moment/i.test(head))return;\n const area=heads.find(h=>text(h[1])===head);\n const top=plain.slice(area.index+area[0].length,area.index+area[0].length+65000).split(/<h1\\b|<footer\\b|related products|recommended|similar items|you may also|customers also|recently viewed/i)[0];\n const nearby=text(top).slice(0,1100);\n const values=new Set([...nearby.matchAll(/\\b(?:SKU|Item|Item Number|Product ID)\\s*[:#]\\s*([\\w.:/-]{1,80})(?=\\s|$)/gi)].map(m=>m[1]));\n if(values.size>1)return;\n if(one&&values.has(id)&&key(rec.name).length>=6&&key(head).startsWith(key(rec.name))&&\n    /^Product ID:\\s*/i.test(nearby)&&/\\bproduct-id\\b/i.test(top.slice(0,800)))return {head,id,proof:'Product heading + dedicated ID field + structured SKU'};\n\n if(records.length>1){\n  const selected=[...values][0];\n  const variant=records.find(t=>t.id===selected);\n  const family=key(variant?.name);\n  if(variant&&family?.length>=10&&(!att||att===selected)&&records.every(t=>key(t.name)===family)&&\n    (key(head)===family||variant.group&&key(head).startsWith(family)))return {head,id:selected,proof:'Main heading + visible selected code + structured family'};\n  return;\n }\n if(values.size&&!values.has(id))return;\n if(rec?.multi&&!rec.group){\n  const labels=[...top.matchAll(/<[^>]*class=[\"'][^\"']*product__sku\\b[^\"']*[\"'][^>]*>\\s*([\\w.:/-]+)\\s*</gi)];\n  if(labels.length===1&&labels[0][1]===id&&nearby.split(' ').slice(0,8).includes(id))return {head,id,proof:'Product heading + main SKU field + product JSON-LD'};\n  return;\n }\n if(rec?.group)return;\n if(att===id&&productTags.has(id)&&unique)return {head,id,proof:'H1 + product SKU label + storefront attribute'};\n if(one&&key(head)===key(rec.name)&&unique)return {head,id,proof:'Exact H1 + single JSON-LD product + independent store SKU'};\n if(one&&values.has(id)&&key(head)===key(rec.name))return {head,id,proof:'Exact H1 + product label + structured SKU'};\n if(one&&head.startsWith(id+' ')&&key(head.slice(id.length))===key(rec.name)&&/\\d/.test(id))return {head,id,proof:'Code before exact product title + structured SKU'};\n if(one&&names.length===1&&rec.mpn===id&&plain.includes('data-pid=\"'+id+'\"'))return {head,id,proof:'Exact H1 + product data attribute + SKU and MPN'};\n}\n\n// A failed page must not change another row's identity.\nconst sent=$('List next requests').all(0,$runIndex);\nconst state=JSON.parse(JSON.stringify(sent[0].json.batch));\nconst replies=$input.all(), table=new Map();\nfor(const [i,item] of replies.entries()){\n const index=item.pairedItem?.item??(replies.length===sent.length?i:-1);\n const url=sent[index]?.json.url;\n if(url)table.set(url,table.has(url)?{}:item.json);\n}\nstate.round++;\nfor(const r of state.rows.filter(r=>!r.done)){\n const response=table.get(r.url)||{};\n const code=Number(response.statusCode)||0;\n if(!r.retried&&(!code||[408,502,503,504].includes(code))&&!response.headers?.['retry-after']){\n  r.retried=true;r.routeRetry=String(code||'network error');continue;\n }\n r.path.push({url:r.url,code});\n r.done=true;\n if([301,302,303,307,308].includes(code)){\n  const next=address(response.headers?.location||response.headers?.Location,r.url,state.hosts);\n  if(!next)r.issue='Unapproved or unsupported redirect';\n  else if(r.path.some(v=>v.url===next))r.issue='Redirect loop';\n  else if(r.path.length>=5)r.issue='Redirect limit';\n  else{r.url=next;r.done=false;}\n }else if(code===200){\n  const body=String(response.body??response.data??'');\n  const sample=body.slice(0,1800000);\n  const title=sample.match(/<title\\b[^>]*>([^<]{1,250})<\\/title>/i)?.[1]||'';\n  if(/access denied|attention required|just a moment|robot check|are you (?:a )?human|captcha|temporarily blocked/i.test(title))r.issue='Local page challenge';\n  else if(!/html/i.test(response.headers?.['content-type']||'text/html'))r.issue='Non-HTML target';\n  else{\n   r.localTitle=title.trim().slice(0,125);\n   const records=products(sample),localIds=records.map(x=>x.id);\n   const plain=sample.replace(/<(script|template|style|noscript)\\b[^>]*>[\\s\\S]*?<\\/\\1\\s*>/gi,' ');\n   const heads=[...plain.matchAll(/<h1\\b[^>]*>([\\s\\S]{1,1500}?)<\\/h1>/gi)];\n   if(body.length<=1800000&&!/\\/(?:category|collections|search)(?:\\/|$)/i.test(r.url))r.localLabel=primaryBackup(sample,plain,heads,records,attributeSku(sample));\n   r.localCandidates=localIds.slice(0,48);\n   r.localAttribute=attributeSku(sample);\n   r.localSku=localIds.length===1?localIds[0]:'';\n   r.manyLocal=localIds.length>1;\n  }\n }else if([404,410].includes(code))r.issue='Missing page';\n else if([0,403,408,502,503,504].includes(code)&&state.publicFallback&&r.path.length>1){\n  r.remoteOnly=true;\n }\n else r.issue=code?'HTTP '+code:'Request failed or timed out';\n}\nstate.more=state.rows.some(r=>!r.done);\nstate.targets=[...new Set(state.rows.filter(r=>r.done&&!r.issue).map(r=>r.url))];\nreturn [{json:state}];\n"
+      },
+      "id": "9bca3ba4-78a5-5451-8a21-82e7556a58f5",
+      "name": "Record each hop",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1720,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "99653a84-3af2-5364-ae92-d6153187cb44",
+              "leftValue": "={{ $json.more }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b124a2cd-78ae-51c8-8e1a-b6f5b319436a",
+      "name": "More redirects?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1980,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8d26139e-372e-50c4-94c9-afcc8286f16f",
+              "leftValue": "={{ $json.targets.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fb3cc1bd-a66c-508c-ab21-395cc9e8f360",
+      "name": "Pages to read?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2320,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One action per batch keeps references unambiguous when a 429 and pending tasks coexist.\nconst state=JSON.parse(JSON.stringify($input.first().json));\nif(!state.jobs)state.jobs=state.targets.map(url=>({url,action:'submit',reads:0,retries:0,trace:[]}));\nconst phase=state.jobs.some(j=>j.action==='submit')?'submit':'resume';\nconst jobs=state.jobs.filter(j=>j.action===phase);\nreturn jobs.map((job,i)=>({json:{url:job.url,taskId:job.taskId||'',resume:phase==='resume',render:state.render,selector:state.waitFor,...(i===0?{state}:{})}}));\n"
+      },
+      "id": "3114ab95-1535-5777-9942-5df3a06d1cd7",
+      "name": "Dispatch capture jobs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2576,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "authType": "nstdataCrawlApi",
+        "operation": "scrape",
+        "url": "={{ $json.url }}",
+        "proxyCountry": "",
+        "formats": [
+          "markdown",
+          "html"
+        ],
+        "jsRender": "={{ $json.render }}",
+        "jsWaitMs": 3500,
+        "removeSelectors": "",
+        "waitForSelector": "={{ $json.selector }}",
+        "useCookies": false,
+        "resultMode": "wait",
+        "options": {
+          "waitSeconds": 65,
+          "onlyMainContent": false
+        }
+      },
+      "id": "912312ff-a239-5a3a-a099-48bfac791646",
+      "name": "Read product pages",
+      "type": "@nstdata-ai/n8n-nodes-nstdata.nstdataCrawl",
+      "typeVersion": 1,
+      "position": [
+        3088,
+        432
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Use the same credential here and on Resume Crawl tasks. Each distinct target gets one submission. A rate limit without a task ID allows one resubmission. Incomplete tasks with an ID get up to two result checks and one final read after a connection error. New requests may cost credits."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Fictional page fragments go through exactly the same identity checks as live data.\nconst batch=$input.first().json;\nconst pages=[];\nfor(const r of batch.rows){\n const group=r.id==='A03'||(r.id==='A02'&&!batch.repair);\n const item=group?'A103':r.approved||r.expected||'A108';\n const home=r.id==='A09',list=r.id==='A04',empty=r.id==='A06',gone=r.id==='A07';\n r.url='https://shop.example/'+(home?'':list?'collections/lamps':'products/'+item);\n r.path=[{url:r.old,code:301},{url:r.url,code:gone?404:200}];\n if(gone){r.issue='Missing page';continue;}\n if(pages.some(p=>p.url===r.url))continue;\n const markdown=home?'# Welcome to our storefront':list?'# Lamps\\n\\n12 products\\n\\nFilter by finish':empty?'# Brass lamp\\n\\nLoading details…':\n '# Reading lamp\\n\\nSKU: '+item+'\\n\\n## You may also like\\nSKU: A102';\n const html=list||home||empty?'':'<script type=\"application/ld+json\">'+JSON.stringify({'@type':'Product',sku:item})+'</script>';\n pages.push({url:r.url,markdown,html,status:'completed',metadata:{statusCode:200}});\n}\nreturn [{json:{...batch,pages}}];\n"
+      },
+      "id": "035dcbaf-d02e-5a50-bbbc-c92b08d43b60",
+      "name": "Load demo pages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        1088
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Read only product records, never a search ItemList or an arbitrary SKU elsewhere in HTML.\nconst key=s=>String(s||'').toLowerCase().replace(/&amp;/g,'and').replace(/&/g,'and').replace(/[^a-z0-9]+/g,'');\nfunction products(html){\n const records=new Map();\n function put(x,parent){\n  const id=String(x?.sku??'').trim();\n  if(!/^[a-z0-9][a-z0-9_.:/-]{0,79}$/i.test(id))return;\n  const name=String(parent?.name||x.name||'').slice(0,250);\n  records.set(id,{id,name,mpn:String(x.mpn||''),group:!!parent,multi:Array.isArray(x.offers)&&x.offers.length>1});\n }\n for(const m of html.matchAll(/<script\\b[^>]*\\btype\\s*=\\s*[\"']application\\/ld\\+json[\"'][^>]*>([\\s\\S]*?)<\\/script\\s*>/gi)){\n  let obj;try{obj=JSON.parse(m[1])}catch{continue}\n  const nodes=Array.isArray(obj)?obj:(Array.isArray(obj?.['@graph'])?obj['@graph']:[obj]);\n  for(const x of nodes){\n   const types=[x?.['@type']].flat().map(t=>String(t).split('/').pop());\n   if(types.includes('Product'))put(x,null);\n   if(types.includes('ProductGroup')&&Array.isArray(x.hasVariant))\n    for(const v of x.hasVariant)if(v?.['@type']==='Product')put(v,x);\n  }\n }\n return [...records.values()];\n}\n// Some storefronts expose the primary SKU as a product attribute instead of JSON-LD.\nfunction attributeSku(html){\n const ids=new Set([...html.matchAll(/\"product_attributes\"\\s*:\\s*\\{\\s*\"sku\"\\s*:\\s*\"([\\w.:/-]{1,80})\"/gi)].map(m=>m[1]));\n return ids.size===1?[...ids][0]:'';\n}\n\n// Select the product without consulting the old SKU. A recommendation is never a label.\nfunction identify(p,r){\n const md=String(p?.markdown||'').replace(/\\r/g,'');\n const status=Number(p?.metadata?.statusCode)||0;\n const base={observed:'',evidence:'',heading:'',crawlStatus:status||'',source:'',\n  fullText:r.expected&&md?(md.includes(r.expected)?'yes':'no'):''};\n const review=(hint,evidence='')=>({...base,hint,evidence});\n if(r.issue)return review(r.issue);\n // Use a consistent local primary record only when transport failed and no contrary capture exists.\n const backup=r.localLabel;\n if(backup&&!r.remoteOnly&&r.path.at(-1)?.code===200&&(!status||status===200)&&!p?.truncated&&!p?.html&&\n    /connection|network|socket|timeout|timed out|HTTP 429|ECONN/i.test(String(p?.error||''))&&\n    !md&&!['failed','cancelled','canceled','expired'].includes(p?.status)){\n  return {...base,heading:backup.head,observed:backup.id,evidence:'Local code '+backup.id,source:backup.proof,hint:'',localProof:true};\n }\n if(p?.timedOut)return review('Crawl still pending');\n if(!p||p.error||p.status!=='completed'){\n  const error=String(p?.error||'');\n  if(/429|rate limit/i.test(error))return review('Crawl rate limited');\n  if(/internal_error/i.test(error))return review('Crawl internal error');\n  return review('Capture failed');\n }\n if(status!==200||!md.trim()||p.truncated)return review('Incomplete or inconsistent capture');\n const html=String(p.html||''), records=products(html), attribute=attributeSku(html);\n const ids=records.map(x=>x.id);\n const names=new Set(records.map(x=>key(x.name)).filter(s=>s.length>=5));\n const all=[...md.matchAll(/^#[ \\t]+([^\\n]{1,250})$/gm)];\n const headings=new Set(all.map(m=>m[1].trim()));\n const matches=[...headings].filter(t=>names.has(key(t)));\n const origin=url=>String(url||'').match(/^https:\\/\\/([a-z0-9.-]+)\\//i)?.[1]?.toLowerCase();\n if(r.remoteOnly&&(!origin(r.url)||origin(p.metadata.canonical)!==origin(r.url)))return review('Remote destination unverified');\n const single=records.length===1&&!records[0].multi&&!records[0].group;\n const codes=new Set([...html.matchAll(/\\bthirdpartySkuCode\\s*:\\s*\"([\\w.:/-]+)\"/g)].map(m=>m[1]));\n const oneName=!headings.size&&single&&codes.size===1&&codes.has(ids[0])&&records[0].mpn===ids[0]&&ids[0]===r.localSku&&\n   key(records[0].name).length>=10&&md.split('\\n').filter(x=>x.trim()===records[0].name).length===1;\n const title=oneName?records[0].name:headings.size===1?[...headings][0]:matches.length===1?matches[0]:'';\n if(!title)return review(headings.size?'Multiple main headings':'No trustworthy product heading');\n base.heading=title.slice(0,135);\n if(/access denied|captcha|not found|^404|just a moment|login required|attention required|please verify|are you human/i.test(title))return review('No trustworthy product heading');\n const path=r.url.split('?')[0].replace(/^https:\\/\\/[^/]+/,'');\n const category=/\\/(?:cat|category|categories|collections|search)(?:\\/|$)/i.test(path)&&!/(?:\\/products?\\/|\\/p\\/)/i.test(path);\n const listing=/skip to product list|\\b\\d[\\d,]*\\s+(?:products|results|items)\\b|\\bfilter (?:by|and sort)\\b/i.test(md.slice(0,10000));\n const labels=new Map(),near=new Set();\n const tag=/^(?:sku|product (?:id|code|number)|article number|item code|(?:[\\w-]+ )?item(?=\\s*#)|(?:[\\w-]+ )?item (?:number|no\\.?))(?:\\s*[:#|]\\s*|\\s+)([a-z0-9][\\w.:/-]{0,79})(?=\\s|\\||$)/i;\n const clean=s=>s.replace(/\\*\\*|__/g,'').replace(/^\\s*[|>-]?\\s*/,'').trim();\n for(const m of all){\n  if(m[1].trim()!==title)continue;\n  const prev=md.slice(Math.max(0,m.index-140),m.index).trim().split('\\n').pop();\n  const body=md.slice(m.index+m[0].length,m.index+m[0].length+2000).split(/\\n(?:#\\s|#{2,6}\\s+(?!notify me|product (?:details|description)|specifications|details\\b)|(?:\\*\\*)?(?:related|recommended|recommendations|recommend|similar|customers also|you may also|frequently bought|recently viewed|accessories|more products|suggested items)\\b)/i)[0];\n  const splitLabels=body.replace(/^(sku|product id|item code):[ \\t]*\\n([\\w.:/-]+)\\s*$/gim,'$1: $2');\n  for(const line of [prev,...splitLabels.split('\\n')]){\n   const label=clean(line).match(tag);\n   if(label)labels.set(label[1],label[0]);\n  }\n  for(const line of body.slice(0,220).split('\\n'))if(ids.includes(clean(line)))near.add(clean(line));\n }\n const empty=!ids.length&&!labels.size&&!r.localSku&&!r.manyLocal&&!attribute;\n if(r.remoteOnly&&(category||!single||listing&&!labels.size&&!matches.length))return review('Remote product unconfirmed');\n if(category&&listing&&empty)return {...base,source:'Collection path and listing controls',evidence:title,hint:'Collection destination'};\n if(path==='/'&&r.path.length>1&&empty&&/home|welcome|shop all|storefront/i.test(title))return {...base,hint:'Home destination',evidence:title,source:'Root path and home heading'};\n // Markdown can flatten two adjacent product identifiers. Require exact HTML boundaries.\n if(labels.size===1&&ids.length===1&&ids[0]===r.localSku){\n  const value=[...labels.keys()][0];\n  for(const pair of html.matchAll(/>\\s*Product ID:\\s*<\\/span>\\s*<span\\b[^>]*>([\\w.:/-]+)<\\/span>\\s*<span\\b[^>]*>([\\w.:/-]+)<\\/span>/gi)){\n   if(pair[1]===ids[0]&&pair[1]+pair[2]===value){\n    labels.clear();labels.set(pair[1],'Product ID: '+pair[1]+' (separate master code '+pair[2]+')');\n   }\n  }\n }\n if(category||listing&&ids.length>1)return review('Possible listing or variant group');\n if(labels.size>1||near.size>1)return review('Multiple product identifiers');\n const local=r.localCandidates||[r.localSku].filter(Boolean);\n // Some stores put the item code at the beginning of the main heading.\n if(!labels.size&&ids.length===1&&ids[0]===r.localSku&&title.startsWith(ids[0]+' ')&&\n    names.has(key(title.slice(ids[0].length)))&&/\\d/.test(ids[0]))labels.set(ids[0],title);\n const selected=new Set([...html.matchAll(/\"selected\"\\s*:\\s*\\{[^{}]{0,160}\"code\"\\s*:\\s*\"([\\w.:/-]+)\"/g)].map(m=>m[1]));\n if(selected.size>1||selected.size===1&&single&&!selected.has(ids[0]))return review('Conflicting selected variant');\n const chosen=single&&selected.size===1&&selected.has(ids[0])&&names.has(key(title));\n if(!labels.size&&(chosen||oneName))labels.set(ids[0],chosen?'Selected option '+ids[0]:'Manufacturer and store code '+ids[0]);\n if(r.remoteOnly&&(!labels.has(ids[0])||!key(records[0].name)||!key(title).endsWith(key(records[0].name))))return review('Remote product unconfirmed');\n if(/(?:^|\\n)\\s*None Selected\\s*(?:\\n|$)/i.test(md)&&(!labels.size||chosen))return review('No selected variant');\n const id=[...labels.keys()][0]||[...near][0]||'';\n if(id){\n  const evidence=labels.get(id)||'Standalone code '+id;\n  const attr=attribute&&id===attribute&&r.localAttribute===id;\n  if((ids.length&&!ids.includes(id))||(local.length&&!local.includes(id))||\n     (attribute&&attribute!==id)||(r.localAttribute&&r.localAttribute!==id)||\n     (near.size&&!near.has(id)))return review('Conflicting primary evidence',evidence+' / structured '+[...new Set([...ids,...local])].slice(0,4).join(' '));\n  if(!ids.length&&!local.length&&!attr)return review('Missing independent SKU evidence',evidence);\n  const variant=ids.length>1||r.manyLocal;\n  if(variant){\n   const rec=records.find(x=>x.id===id);\n   const family=key(rec?.name);\n   const sameFamily=family&&records.every(x=>key(x.name)===family);\n   if(!labels.has(id)||!local.includes(id)||!sameFamily||!(key(title)===family||(rec.group&&family.length>=10&&key(title).startsWith(family))))return review('Unresolved variants',evidence);\n  }\n  return {...base,observed:id,evidence,source:oneName?'Unique name + MPN + store code + both structured SKUs':chosen?'Exact name + selected option + Product JSON-LD':variant?'Selected label + variant family':attr?'Label + product attributes':ids.length?'Heading + Product JSON-LD':'Heading + route JSON-LD',hint:''};\n }\n // Do not take the first offer from a family. Both fetches must name the same single product.\n if(r.manyLocal||ids.length>1||records[0]?.group||records[0]?.multi)return review('No selected variant');\n if(ids.length===1&&ids[0]===r.localSku&&names.has(key(title))&&(!attribute||attribute===ids[0])&&(!r.localAttribute||r.localAttribute===ids[0])){\n  return {...base,observed:ids[0],evidence:'Product SKU '+ids[0],source:'Exact heading + same structured SKU on both requests',hint:''};\n }\n return review('Missing main product identifier');\n}\n\n// Keep compact findings, not response bodies, across recovery rounds.\nconst incoming=$input.all();\nconst direct=Array.isArray(incoming[0]?.json?.rows);\nconst sent=direct?[]:$('Dispatch capture jobs').all(0,$runIndex);\nconst state=JSON.parse(JSON.stringify(direct?incoming[0].json:sent[0].json.state));\nconst renderPolicy=state.mode==='demo'?'Offline':!state.render?'Static':state.skipSelector?'JS without generic selector':state.waitFor?'JS with selector':'JS without selector';\nfunction apply(r,p,job){\n const evidence=identify(p,r);\n Object.assign(r,evidence,{mode:state.mode,renderPolicy,finished:true,history:job?.trace.join(' > ')||''});\n}\nif(direct){\n const lookup=new Map();\n for(const p of state.pages||[])lookup.set(p.url,lookup.has(p.url)?null:p);\n for(const r of state.rows)apply(r,lookup.get(r.url));\n delete state.pages;\n}else{\n const captures=new Map();\n const taskCounts=new Map();\n for(const {json:p} of incoming)if(p.taskId)taskCounts.set(p.taskId,(taskCounts.get(p.taskId)||0)+1);\n for(const item of incoming){\n  const p=item.json;\n  const matches=sent.filter(x=>x.json.resume?(x.json.taskId===p.taskId):x.json.url===p.url);\n  if(matches.length!==1||taskCounts.get(p.taskId)>1)continue;\n  const url=matches[0].json.url;\n  if(p.url&&p.url!==url)continue;\n  captures.set(url,captures.has(url)?null:p);\n }\n for(const it of sent){\n  const {url,resume}=it.json;\n  const job=state.jobs.find(j=>j.url===url);\n  const p=captures.get(url);\n  const e=String(p?.error||'');\n  const terminal=['failed','expired','cancelled','canceled'].includes(p?.status);\n  const limited=/HTTP 429|rate limit exceeded/i.test(e);\n  if(resume)job.reads++;\n  if(typeof p?.taskId==='string'&&/^[A-Za-z0-9_-]{1,180}$/.test(p.taskId))job.taskId=p.taskId;\n  if(!p)job.trace.push('Unmatched response');\n  else if(terminal)job.trace.push('Task '+p.status);\n  else if(limited)job.trace.push('HTTP 429');\n  else if(e)job.trace.push('Read failed');\n  else if(p.timedOut||p.status!=='completed')job.trace.push('Pending');\n  else job.trace.push(resume?'Recovered by ID':'Completed');\n  if(p?.metadata?.statusCode&&Number(p.metadata.statusCode)!==200)job.denied=true;\n  if((p?.markdown||p?.html||p?.truncated)&&p?.error)job.partial=true;\n  const extra=job.reads===2&&/connection|network|socket|timeout|timed out|ECONN/i.test(e);\n  if(p&&!terminal&&job.taskId&&(job.reads<2||extra)&&(e||p.timedOut||p.status!=='completed')){\n   job.action='resume';continue;\n  }\n  // Retry only an explicit rejection without a task ID. Never repeat an uncertain POST.\n  if(p&&limited&&!terminal&&!p.taskId&&!job.taskId&&job.retries===0){job.retries++;job.action='submit';continue;}\n  job.action='done';\n  for(const r of state.rows)if(r.url===url&&!r.finished){\n   if(job.denied||job.partial&&p?.error)delete r.localLabel;\n   apply(r,p,job);\n  }\n }\n}\nstate.moreCapture=!!state.jobs?.some(j=>j.action!=='done');\nif(!state.moreCapture){\n for(const r of state.rows)if(!r.finished)apply(r,null);\n delete state.jobs;\n}\nreturn [{json:state}];\n"
+      },
+      "id": "99c0bc9f-22fe-51d2-ba8d-edeb85191428",
+      "name": "Identify primary item",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3392,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// A valid status alone is never a pass. Approved replacements are specific to each old row.\nreturn $input.first().json.rows.map(r=>{\n let result='REVIEW',reason=r.hint,next='Verify the primary SKU and rerun this ID.';\n if(!r.expected){reason='Missing baseline';next='Recover a verified old SKU before judging this page.';}\n else if(['Missing page','Collection destination','Home destination','Redirect loop'].includes(r.hint)){\n  result='FIX';next='Check the destination rule and any intentional retirement.';\n }else if(!r.hint&&r.observed){\n  if(r.observed===r.expected){result='PASS';reason='Same product';next='Retain evidence.';}\n  else if(r.approved&&r.observed===r.approved){result='PASS';reason='Approved replacement';next='Keep the approval with the migration map.';}\n  else {result='FIX';reason='SKU mismatch';next='Check for an approved successor before changing the redirect.';}\n }else if(r.issue)next='Check access, allowed hosts and redirect history.';\n if(reason==='Crawl still pending')next='Check the existing task ID in Read product pages before retrying.';\n if(reason==='Crawl internal error')next='Check the Crawl task. If JS is needed, try without a selector.';\n if(reason==='Crawl rate limited')next='Reduce the submission rate and retry later.';\n const statuses=r.path.map(k=>k.code||'error');\n const item={id:r.id,result,reason,expected:r.expected,approved:r.approved,observed:r.observed,old_url:r.old,final_url:r.url,\n  local_retry:r.routeRetry||'',capture_history:r.history||'',verification_path:r.mode==='demo'?'Demo':r.localProof?'Verified local product after capture failure':r.remoteOnly?'Remote check after local error':r.issue?'Route only':'Local and Crawl',status_path:statuses.join(' > '),last_http:statuses.at(-1),crawl_http:r.crawlStatus,heading:r.heading,\n  evidence:r.evidence,source:r.source,expected_in_markdown:r.fullText,route_sku:r.localSku||'',redirect_hops:r.path.length-1,\n  route:r.path.map(v=>(v.code||'error')+' '+v.url).join(' | '),next,mode:r.mode,render_policy:r.renderPolicy};\n // Protect text exported to spreadsheet tools.\n for(const k of Object.keys(item))if(typeof item[k]==='string'&&/^[\\s\\u0000-\\u001f]*[=+@-]/.test(item[k]))item[k]=\"'\"+item[k];\n return {json:item};\n});\n"
+      },
+      "id": "19eefff0-79fc-554f-b9fb-57315d656653",
+      "name": "Compare product IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3952,
+        1088
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows=$input.all().map(x=>x.json);\nconst groups=new Map();\nfor(const r of rows){\n if(!groups.has(r.final_url))groups.set(r.final_url,[]);\n groups.get(r.final_url).push(r);\n}\nconst ids=arr=>arr.map(r=>r.id).join(',');\n// Separate local reachability from product identity. Never release on a remote-only match.\nconst collisions=[],repairPlan=[],retest=new Set();\nfor(const r of rows){\n const code=Number(r.last_http);\n r.route_access=code===200?'HTTP_200':[401,403,429].includes(code)?'RESTRICTED':'UNCONFIRMED';\n r.release_action=r.result==='FIX'?'CHECK_REDIRECT':code!==200?'VERIFY_ACCESS':r.result==='REVIEW'?'VERIFY_PRODUCT':'KEEP';\n if(r.release_action!=='KEEP')retest.add(r.id);\n}\nfor(const [url,items] of groups){\n const distinct=new Set(items.map(r=>r.expected).filter(Boolean));\n const shared=distinct.size>1;\n for(const r of items)r.shared_target_ids=shared?ids(items):'';\n // Retest unaffected siblings after a rule change so a broad fix cannot silently break them.\n const fixes=items.filter(r=>r.result==='FIX');\n if(fixes.length){\n  const peers=items.filter(r=>r.release_action==='KEEP');\n  const verify=items.filter(r=>r.result!=='FIX'&&r.release_action!=='KEEP');\n  repairPlan.push({url,fixIds:ids(fixes),keepIds:ids(peers),verifyIds:ids(verify),retestIds:ids(items),fixCount:fixes.length,linksAtRisk:items.length});\n  for(const r of items)retest.add(r.id);\n }\n for(const r of items)r.retest_group=fixes.length?ids(items):retest.has(r.id)?r.id:'';\n if(shared)collisions.push({url,ids:ids(items),fixIds:ids(items.filter(r=>r.result==='FIX')),distinctProducts:distinct.size});\n}\nconst count=t=>rows.filter(r=>r.result===t).length;\nconst wrong=rows.filter(r=>r.reason==='SKU mismatch');\nreturn [{json:{mode:rows[0].mode,total:rows.length,pass:count('PASS'),fix:count('FIX'),review:count('REVIEW'),\n recoveredIds:ids(rows.filter(r=>r.capture_history.includes('Recovered by ID'))),remoteMismatchIds:ids(wrong.filter(r=>r.last_http!==200)),skuMismatchAt200:wrong.filter(r=>r.last_http===200).length,wrongIds:ids(wrong),fullTextFalseMatches:ids(wrong.filter(r=>r.expected_in_markdown==='yes')),accessCheckIds:ids(rows.filter(r=>r.last_http!==200)),repairPlan:repairPlan.sort((a,b)=>b.fixCount-a.fixCount||b.linksAtRisk-a.linksAtRisk),\n retestIds:ids(rows.filter(r=>retest.has(r.id))),\n sharedTargets:collisions,rows}}];\n"
+      },
+      "id": "13993f04-71e9-5565-b5b5-1ffdc39ab658",
+      "name": "Review findings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4224,
+        1088
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "rows",
+        "include": "noOtherFields",
+        "options": {}
+      },
+      "id": "7277940e-8578-5744-9f1f-5802a0bc38d6",
+      "name": "Expand audit rows",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        4480,
+        1088
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "csv",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "product-redirect-audit.csv",
+          "headerRow": true
+        }
+      },
+      "id": "20f059c2-f460-58a9-b8ff-f7f63424695b",
+      "name": "Download audit CSV",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        4736,
+        1088
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "87bc778a-6428-5c1d-90ce-e5996466945e",
+              "leftValue": "={{ $json.resume }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "61071de6-6686-58a4-9f9c-2af6993feb1a",
+      "name": "Existing task?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2832,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "authType": "nstdataCrawlApi",
+        "operation": "getResult",
+        "taskId": "={{ $json.taskId }}",
+        "resolveRefs": true
+      },
+      "id": "51d84fce-7bdc-5b56-b0cf-8394845fe421",
+      "name": "Resume Crawl tasks",
+      "type": "@nstdata-ai/n8n-nodes-nstdata.nstdataCrawl",
+      "typeVersion": 1,
+      "position": [
+        3088,
+        160
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "849c7e06-bcc6-548b-9fc7-a9458a7f2b94",
+              "leftValue": "={{ $json.moreCapture }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "37245c97-9130-5abf-afad-f7929c0578c1",
+      "name": "Recovery needed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3648,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 8,
+        "unit": "seconds"
+      },
+      "id": "ce582ec0-8cf2-54da-a289-339a421bcd83",
+      "name": "Wait before recovery",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3904,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### How it works\nStore migration teams can check where old product links lead. Run this manually. It traces redirects, compares the primary product code with your catalog and exports a CSV. A working page can still sell the wrong item.\n\n### Setup\n1. Install [Nstdata Crawl](https://docs.n8n.io/integrations/community-nodes/installation/verified-install/). Tested with **@nstdata-ai/n8n-nodes-nstdata** 0.4.0 on self-hosted n8n 2.47.4.\n2. Keep **demo** and run without keys. Open **Review findings** for 3 PASS, 4 FIX and 2 REVIEW. A02 has a matching recommendation but the wrong main SKU. Download the CSV from the final node.\n3. For **live**, select the same Crawl API credential on both Crawl nodes in section 3. In **Audit settings**, set approvedHosts to the exact trusted public hostnames, separated by commas. Replace catalogCsv with 1–20 rows, keeping the header. Supply a unique ID, old HTTPS URL, original SKU and optional approved replacement.\n4. Select live and execute. Public targets go to Crawl and may cost credits. Never include private links or secrets.\n\n### Customization\nDisable **publicFallback** to skip remote checks on redirected pages with local access errors. Set **onlyIds** to retest specific rows. Enable **renderJS** for dynamic pages. Leave **waitForSelector** empty unless a specific product selector is necessary. Generic h1, body, html and * are ignored. Confirm unapproved SKU changes before altering routes. Ambiguous variants need review. Use the same type of SKU on both sides. Review **accessCheckIds** even when the SKU matches. In **repairPlan**, protect **keepIds**, fix only affected routes, and test the entire group with **retestIds**. This never edits redirects.",
+        "width": 1040,
+        "height": 880,
+        "color": 1
+      },
+      "id": "f9606a55-73bc-5c0e-93d1-75bb4da55396",
+      "name": "Start here",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Choose a migration batch\nStart with demo. In live mode, paste the catalog and allow trusted hosts only.\nKeep the final comma when a row has no approved replacement.",
+        "width": 1040,
+        "height": 400,
+        "color": 7
+      },
+      "id": "85463e99-989c-504e-b39f-c66772cb68b9",
+      "name": "Configure the batch",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        944
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Check the route\nInspect one hop at a time. Stop at blocked hosts, loops and five route steps.\nA failed row stays in the report.",
+        "width": 1072,
+        "height": 880,
+        "color": 7
+      },
+      "id": "9ea2563f-ed20-5b4d-b17b-8f4580b53221",
+      "name": "Follow each redirect",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1112,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Capture unique destinations and recover interrupted tasks\nConnect both Crawl nodes. Check twice, then once more for a connection error. Retry a rejected 429 submission once.\nKeep local status visible. Use corroborated local data if transport fails. Review unclear evidence.",
+        "width": 1872,
+        "height": 880,
+        "color": 7
+      },
+      "id": "d32b2891-6fb2-595f-a877-046588bd04d6",
+      "name": "Capture unique targets",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Compare the primary product, then try a repair\nA02 and A03 share a destination. Set repairDemo to true and rerun.\nA02 should pass when its main SKU changes, even if the recommendations stay the same.",
+        "width": 3000,
+        "height": 400,
+        "color": 7
+      },
+      "id": "cc20f735-76d3-5e4f-a22c-4177f1b649f3",
+      "name": "Try the comparison",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1112,
+        944
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5. Review and retest\nCheck accessCheckIds and repairPlan. Copy retestIds to onlyIds after a fix.\nOpen the final binary output to download the CSV.",
+        "width": 784,
+        "height": 400,
+        "color": 7
+      },
+      "id": "4ac9c646-fd4a-5ef0-92fd-4b729bdfe04a",
+      "name": "Export the audit",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4144,
+        944
+      ]
+    }
+  ],
+  "connections": {
+    "Run audit": {
+      "main": [
+        [
+          {
+            "node": "Audit settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audit settings": {
+      "main": [
+        [
+          {
+            "node": "Validate migration map",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate migration map": {
+      "main": [
+        [
+          {
+            "node": "Live audit?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Live audit?": {
+      "main": [
+        [
+          {
+            "node": "List next requests",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Load demo pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List next requests": {
+      "main": [
+        [
+          {
+            "node": "Check one hop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check one hop": {
+      "main": [
+        [
+          {
+            "node": "Record each hop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record each hop": {
+      "main": [
+        [
+          {
+            "node": "More redirects?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "More redirects?": {
+      "main": [
+        [
+          {
+            "node": "List next requests",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pages to read?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pages to read?": {
+      "main": [
+        [
+          {
+            "node": "Dispatch capture jobs",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Identify primary item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dispatch capture jobs": {
+      "main": [
+        [
+          {
+            "node": "Existing task?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Existing task?": {
+      "main": [
+        [
+          {
+            "node": "Resume Crawl tasks",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read product pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resume Crawl tasks": {
+      "main": [
+        [
+          {
+            "node": "Identify primary item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Identify primary item": {
+      "main": [
+        [
+          {
+            "node": "Recovery needed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recovery needed?": {
+      "main": [
+        [
+          {
+            "node": "Wait before recovery",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Compare product IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait before recovery": {
+      "main": [
+        [
+          {
+            "node": "Dispatch capture jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read product pages": {
+      "main": [
+        [
+          {
+            "node": "Identify primary item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare product IDs": {
+      "main": [
+        [
+          {
+            "node": "Review findings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review findings": {
+      "main": [
+        [
+          {
+            "node": "Expand audit rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expand audit rows": {
+      "main": [
+        [
+          {
+            "node": "Download audit CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load demo pages": {
+      "main": [
+        [
+          {
+            "node": "Identify primary item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "executionTimeout": 3600
+  }
+}
